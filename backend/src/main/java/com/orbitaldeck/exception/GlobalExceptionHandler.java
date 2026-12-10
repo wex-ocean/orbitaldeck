@@ -1,0 +1,210 @@
+package com.orbitaldeck.exception;
+
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
+
+import java.net.URI;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private static final long DEFAULT_RETRY_AFTER_SECONDS = 60L;
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ProblemDetail> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request
+    ) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        for (FieldError error : ex.getBindingResult().getFieldErrors()) {
+            fieldErrors.putIfAbsent(
+                    error.getField(),
+                    Optional.ofNullable(error.getDefaultMessage()).orElse("Invalid value")
+            );
+        }
+
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "urn:orbitaldeck:problem:validation-error",
+                "Validation Failed",
+                "One or more request fields failed validation.",
+                request
+        );
+        problem.setProperty("errors", fieldErrors);
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ProblemDetail> handleConstraintViolation(
+            ConstraintViolationException ex,
+            HttpServletRequest request
+    ) {
+        Map<String, String> violations = new LinkedHashMap<>();
+        for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
+            violations.putIfAbsent(
+                    violation.getPropertyPath().toString(),
+                    violation.getMessage()
+            );
+        }
+
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "urn:orbitaldeck:problem:constraint-violation",
+                "Constraint Violation",
+                "One or more request parameters failed validation.",
+                request
+        );
+        problem.setProperty("errors", violations);
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<ProblemDetail> handleDuplicateEmail(
+            DuplicateEmailException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.CONFLICT,
+                "urn:orbitaldeck:problem:duplicate-email",
+                "Email Already Registered",
+                ex.getMessage(),
+                request
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+    }
+
+    @ExceptionHandler({
+            InvalidCredentialsException.class,
+            BadCredentialsException.class,
+            AuthenticationException.class
+    })
+    public ResponseEntity<ProblemDetail> handleAuthenticationFailure(
+            RuntimeException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.UNAUTHORIZED,
+                "urn:orbitaldeck:problem:authentication-failed",
+                "Authentication Failed",
+                ex.getMessage() != null ? ex.getMessage() : "Authentication failed.",
+                request
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+    }
+
+    @ExceptionHandler(UpstreamRateLimitException.class)
+    public ResponseEntity<ProblemDetail> handleUpstreamRateLimit(
+            UpstreamRateLimitException ex,
+            HttpServletRequest request
+    ) {
+        long retryAfter = ex.getRetryAfterSeconds();
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "urn:orbitaldeck:problem:upstream-rate-limited",
+                "Upstream Rate Limit Exceeded",
+                ex.getMessage(),
+                request
+        );
+        problem.setProperty("retryAfter", retryAfter);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                .body(problem);
+    }
+
+    @ExceptionHandler(HttpClientErrorException.TooManyRequests.class)
+    public ResponseEntity<ProblemDetail> handleHttpTooManyRequests(
+            HttpClientErrorException.TooManyRequests ex,
+            HttpServletRequest request
+    ) {
+        String retryAfterHeader = Optional.ofNullable(ex.getResponseHeaders())
+                .map(headers -> headers.getFirst(HttpHeaders.RETRY_AFTER))
+                .filter(value -> !value.isBlank())
+                .orElse(String.valueOf(DEFAULT_RETRY_AFTER_SECONDS));
+
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "urn:orbitaldeck:problem:upstream-rate-limited",
+                "Upstream Rate Limit Exceeded",
+                "Upstream NASA API rate limit exceeded. Please retry later.",
+                request
+        );
+        problem.setProperty("retryAfter", retryAfterHeader);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, retryAfterHeader)
+                .body(problem);
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ProblemDetail> handleCircuitBreakerOpen(
+            CallNotPermittedException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "urn:orbitaldeck:problem:circuit-breaker-open",
+                "Upstream Telemetry Temporarily Unavailable",
+                "Upstream telemetry circuit breaker is open. Please retry shortly.",
+                request
+        );
+        problem.setProperty("circuitBreaker", ex.getCausingCircuitBreakerName());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(problem);
+    }
+
+    @ExceptionHandler({
+            HttpServerErrorException.class,
+            ResourceAccessException.class,
+            UpstreamServiceException.class
+    })
+    public ResponseEntity<ProblemDetail> handleUpstreamFailure(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "urn:orbitaldeck:problem:upstream-unavailable",
+                "Upstream Service Unavailable",
+                "Upstream telemetry service is temporarily unavailable.",
+                request
+        );
+        if (ex instanceof UpstreamServiceException upstreamEx && upstreamEx.getUpstreamStatus() != null) {
+            problem.setProperty("upstreamStatus", upstreamEx.getUpstreamStatus().value());
+        } else if (ex instanceof HttpServerErrorException serverEx) {
+            problem.setProperty("upstreamStatus", serverEx.getStatusCode().value());
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(problem);
+    }
+
+    private static ProblemDetail buildProblemDetail(
+            HttpStatus status,
+            String type,
+            String title,
+            String detail,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setType(URI.create(type));
+        problem.setTitle(title);
+        problem.setInstance(URI.create(request.getRequestURI()));
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+}
