@@ -31,6 +31,25 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  http:
+    services:
+      nasa:
+        base-url: https://api.nasa.gov
+        connect-timeout: 5s
+        read-timeout: 15s
+      eonet:
+        base-url: https://eonet.gsfc.nasa.gov
+        connect-timeout: 5s
+        read-timeout: 15s
+    serviceclient:
+      nasa:
+        base-url: ${spring.http.services.nasa.base-url}
+        connect-timeout: ${spring.http.services.nasa.connect-timeout}
+        read-timeout: ${spring.http.services.nasa.read-timeout}
+      eonet:
+        base-url: ${spring.http.services.eonet.base-url}
+        connect-timeout: ${spring.http.services.eonet.connect-timeout}
+        read-timeout: ${spring.http.services.eonet.read-timeout}
 
 management:
   endpoints:
@@ -48,6 +67,54 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+resilience4j:
+  ratelimiter:
+    instances:
+      nasaApi:
+        limitForPeriod: 20
+        limitRefreshPeriod: 60s
+        timeoutDuration: 2s
+  retry:
+    instances:
+      upstreamTransient:
+        maxAttempts: 3
+        waitDuration: 500ms
+        retryExceptions:
+          - com.orbitaldeck.exception.UpstreamServiceException
+          - org.springframework.web.client.HttpServerErrorException
+          - org.springframework.web.client.ResourceAccessException
+        ignoreExceptions:
+          - com.orbitaldeck.exception.UpstreamRateLimitException
+          - org.springframework.web.client.HttpClientErrorException$TooManyRequests
+          - org.springframework.web.client.HttpClientErrorException$NotFound
+          - org.springframework.web.client.HttpClientErrorException$Gone
+          - com.orbitaldeck.exception.BadRequestException
+          - com.orbitaldeck.exception.ResourceNotFoundException
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+        ignoreExceptions:
+          - com.orbitaldeck.exception.BadRequestException
+          - com.orbitaldeck.exception.ResourceNotFoundException
+          - org.springframework.web.client.HttpClientErrorException$NotFound
+          - org.springframework.web.client.HttpClientErrorException$Gone
+    instances:
+      apod:
+        baseConfig: default
+      neows:
+        baseConfig: default
+      donki:
+        baseConfig: default
+      epic:
+        baseConfig: default
+      eonet:
+        baseConfig: default
+
 app:
   nasa:
     api-key: ${NASA_API_KEY:DEMO_KEY}
@@ -58,3 +125,7 @@ app:
     provider: ${APP_MARS_PROVIDER:fallback}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  scheduling:
+    enabled: ${APP_SCHEDULING_ENABLED:true}
+    snapshot-refresh-ms: ${APP_SNAPSHOT_REFRESH_MS:3600000}
+    snapshot-initial-delay-ms: ${APP_SNAPSHOT_INITIAL_DELAY_MS:60000}

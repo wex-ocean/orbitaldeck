@@ -1,6 +1,7 @@
 package com.orbitaldeck.exception;
 
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.net.URI;
 import java.time.Instant;
@@ -75,6 +77,69 @@ public class GlobalExceptionHandler {
         );
         problem.setProperty("errors", violations);
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ProblemDetail> handleBadRequest(
+            BadRequestException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "urn:orbitaldeck:problem:bad-request",
+                "Bad Request",
+                ex.getMessage(),
+                request
+        );
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ProblemDetail> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.BAD_REQUEST,
+                "urn:orbitaldeck:problem:invalid-parameter",
+                "Invalid Request Parameter",
+                "Parameter '" + ex.getName() + "' has invalid value '" + ex.getValue() + "'.",
+                request
+        );
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler({ResourceNotFoundException.class, HttpClientErrorException.NotFound.class})
+    public ResponseEntity<ProblemDetail> handleNotFound(
+            RuntimeException ex,
+            HttpServletRequest request
+    ) {
+        String detail = ex instanceof ResourceNotFoundException
+                ? ex.getMessage()
+                : "Requested upstream resource was not found.";
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.NOT_FOUND,
+                "urn:orbitaldeck:problem:not-found",
+                "Resource Not Found",
+                detail,
+                request
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+    }
+
+    @ExceptionHandler(DuplicateWatchlistItemException.class)
+    public ResponseEntity<ProblemDetail> handleDuplicateWatchlistItem(
+            DuplicateWatchlistItemException ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.CONFLICT,
+                "urn:orbitaldeck:problem:duplicate-watchlist-item",
+                "Watchlist Item Already Exists",
+                ex.getMessage(),
+                request
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
     }
 
     @ExceptionHandler(DuplicateEmailException.class)
@@ -167,6 +232,24 @@ public class GlobalExceptionHandler {
         );
         problem.setProperty("circuitBreaker", ex.getCausingCircuitBreakerName());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(problem);
+    }
+
+    @ExceptionHandler(RequestNotPermitted.class)
+    public ResponseEntity<ProblemDetail> handleRateLimiterExhausted(
+            RequestNotPermitted ex,
+            HttpServletRequest request
+    ) {
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "urn:orbitaldeck:problem:rate-limiter-exhausted",
+                "Upstream Rate Limiter Exhausted",
+                "Local NASA API rate limit budget exhausted. Please retry shortly.",
+                request
+        );
+        problem.setProperty("retryAfter", DEFAULT_RETRY_AFTER_SECONDS);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(DEFAULT_RETRY_AFTER_SECONDS))
+                .body(problem);
     }
 
     @ExceptionHandler({
