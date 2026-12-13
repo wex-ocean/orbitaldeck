@@ -1,0 +1,383 @@
+<div class="asteroids-page">
+  <section class="hud-panel controls-panel">
+    <div class="controls-header">
+      <div>
+        <span class="telemetry-badge telemetry-badge--nasa">NEOWS ORBITAL RADAR</span>
+        <h1>Near-Earth Asteroid Telemetry</h1>
+      </div>
+      <div class="controls-meta">
+        @if (feedResource.isLoading()) {
+          <span class="telemetry-badge telemetry-badge--violet">SCANNING FEED...</span>
+        } @else {
+          <span class="telemetry-badge telemetry-badge--live">
+            <span class="status-dot"></span>
+            FEED SYNCED
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label class="filter-field">
+        <span>Start Date</span>
+        <input
+          type="date"
+          class="od-input"
+          [ngModel]="startDate()"
+          (ngModelChange)="onStartDateChange($event)"
+        />
+      </label>
+
+      <label class="filter-field">
+        <span>End Date (Max 7d)</span>
+        <input
+          type="date"
+          class="od-input"
+          [ngModel]="endDate()"
+          (ngModelChange)="onEndDateChange($event)"
+        />
+      </label>
+
+      <label class="filter-field search-field">
+        <span>Search Name / NEO ID</span>
+        <input
+          type="search"
+          class="od-input"
+          placeholder="e.g. Apophis or 3542519"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+        />
+      </label>
+
+      <label class="filter-field">
+        <span>Sort Metric</span>
+        <select
+          class="od-input"
+          [ngModel]="sortBy()"
+          (ngModelChange)="changeSort($event)"
+        >
+          <option value="missDistance">Miss Distance</option>
+          <option value="diameter">Avg Diameter</option>
+        </select>
+      </label>
+
+      <div class="filter-toggles">
+        <button
+          type="button"
+          class="od-btn"
+          [class.od-btn--danger]="hazardousOnly()"
+          (click)="toggleHazardousOnly()"
+        >
+          @if (hazardousOnly()) {
+            Hazardous Only: ON
+          } @else {
+            Hazardous Only: OFF
+          }
+        </button>
+
+        <button type="button" class="od-btn" (click)="feedResource.reload()">
+          Refresh
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-grid" aria-label="Asteroid telemetry summary">
+    <article class="hud-panel kpi-card">
+      <span class="kpi-label">TOTAL OBJECTS</span>
+      <strong class="mono-metric kpi-value">{{ totalObjectsKpi() }}</strong>
+      <span class="kpi-sub">Active NeoWs window</span>
+    </article>
+
+    <article class="hud-panel kpi-card kpi-card--alert">
+      <span class="kpi-label">POTENTIALLY HAZARDOUS</span>
+      <strong class="mono-metric kpi-value">{{ hazardousCountKpi() }}</strong>
+      <span class="kpi-sub">Visible flagged PHAs</span>
+    </article>
+
+    <article class="hud-panel kpi-card kpi-card--cyan">
+      <span class="kpi-label">CLOSEST APPROACH</span>
+      @if (closestApproachKpi(); as closest) {
+        <strong class="mono-metric kpi-value">
+          {{ closest.lunarDistance | number: '1.2-2' }} LD
+        </strong>
+        <span class="kpi-sub">{{ closest.name }}</span>
+      } @else {
+        <strong class="mono-metric kpi-value">—</strong>
+        <span class="kpi-sub">No objects in range</span>
+      }
+    </article>
+  </section>
+
+  <section class="hud-panel chart-panel">
+    <div class="panel-header">
+      <div>
+        <h2>Diameter vs. Miss Distance Scatter</h2>
+        <p>Click any plotted object to inspect Keplerian orbital parameters.</p>
+      </div>
+      <span class="telemetry-badge">ECHARTS TELEMETRY</span>
+    </div>
+    <div
+      echarts
+      [options]="chartOption()"
+      (chartClick)="onChartClick($event)"
+      class="scatter-chart"
+    ></div>
+  </section>
+
+  <section class="workspace-split" [class.has-drawer]="selectedNeoId() !== null">
+    <div class="hud-panel table-panel">
+      <div class="panel-header">
+        <h2>Close-Approach Manifest</h2>
+        <div class="sort-pills">
+          <button
+            type="button"
+            class="od-btn"
+            [class.od-btn--primary]="sortBy() === 'missDistance'"
+            (click)="changeSort('missDistance')"
+          >
+            Miss Dist {{ sortBy() === 'missDistance' ? (sortDir() === 'asc' ? '↑' : '↓') : '' }}
+          </button>
+          <button
+            type="button"
+            class="od-btn"
+            [class.od-btn--primary]="sortBy() === 'diameter'"
+            (click)="changeSort('diameter')"
+          >
+            Diameter {{ sortBy() === 'diameter' ? (sortDir() === 'asc' ? '↑' : '↓') : '' }}
+          </button>
+        </div>
+      </div>
+
+      @if (feedResource.error()) {
+        <div class="empty-state">
+          <p>Unable to load NeoWs feed for the selected range.</p>
+          <button type="button" class="od-btn od-btn--primary" (click)="feedResource.reload()">
+            Retry Telemetry
+          </button>
+        </div>
+      } @else if (visibleAsteroids().length === 0 && !feedResource.isLoading()) {
+        <div class="empty-state">
+          <p>No asteroids matched the current filters.</p>
+        </div>
+      } @else {
+        <div class="table-scroll">
+          <table class="telemetry-table">
+            <thead>
+              <tr>
+                <th>Object</th>
+                <th>Approach Date</th>
+                <th>Avg Diameter</th>
+                <th>Miss Distance</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of visibleAsteroids(); track item.neoReferenceId) {
+                <tr [class.is-selected]="selectedNeoId() === item.neoReferenceId">
+                  <td>
+                    <div class="obj-name">{{ item.name }}</div>
+                    <div class="mono-metric obj-id">NEO {{ item.neoReferenceId }}</div>
+                  </td>
+                  <td class="mono-metric">{{ item.closeApproachDate }}</td>
+                  <td class="mono-metric">{{ item.avgDiameterKm | number: '1.3-3' }} km</td>
+                  <td>
+                    <div class="mono-metric">{{ item.lunarDistance | number: '1.2-2' }} LD</div>
+                    <div class="mono-metric sub-metric">
+                      {{ item.missDistanceKm | number: '1.0-0' }} km
+                    </div>
+                  </td>
+                  <td>
+                    @if (item.hazardous) {
+                      <span class="telemetry-badge telemetry-badge--alert">HAZARDOUS</span>
+                    } @else {
+                      <span class="telemetry-badge telemetry-badge--live">NOMINAL</span>
+                    }
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="od-btn"
+                        (click)="selectAsteroid(item.neoReferenceId)"
+                      >
+                        Inspect
+                      </button>
+                      <button
+                        type="button"
+                        class="od-btn od-btn--primary"
+                        (click)="openWatchlistModal(item)"
+                      >
+                        + Watch
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pagedData(); as paged) {
+          <footer class="pagination-bar">
+            <span class="mono-metric">
+              Page {{ paged.page + 1 }} of {{ paged.totalPages || 1 }} ({{ paged.totalElements }} total)
+            </span>
+            <div class="pagination-actions">
+              <button
+                type="button"
+                class="od-btn"
+                [disabled]="paged.page <= 0"
+                (click)="goToPage(paged.page - 1)"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                class="od-btn"
+                [disabled]="paged.page + 1 >= paged.totalPages"
+                (click)="goToPage(paged.page + 1)"
+              >
+                Next
+              </button>
+            </div>
+          </footer>
+        }
+      }
+    </div>
+
+    @if (selectedNeoId(); as neoId) {
+      <aside class="hud-panel hud-panel--elevated detail-drawer" aria-label="Asteroid detail drawer">
+        <div class="drawer-header">
+          <div>
+            <span class="telemetry-badge telemetry-badge--violet">ORBITAL TELEMETRY</span>
+            <h3>NEO {{ neoId }}</h3>
+          </div>
+          <button type="button" class="od-btn" (click)="closeDetail()">✕</button>
+        </div>
+
+        @if (detailResource.isLoading()) {
+          <p class="drawer-loading mono-metric">Fetching Keplerian ephemeris...</p>
+        } @else if (detailResource.value()?.data; as detail) {
+          <div class="drawer-body">
+            <div class="drawer-title-row">
+              <div>
+                <h4>{{ detail.summary.name }}</h4>
+                <span class="mono-metric sub-metric">
+                  Orbit Class: {{ detail.orbitalData.orbitClassType || 'Unknown' }}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="od-btn od-btn--primary"
+                (click)="openWatchlistModal(detail.summary)"
+              >
+                Add to Watchlist
+              </button>
+            </div>
+
+            <div class="orbital-grid">
+              <div class="orbital-stat">
+                <span>Orbital Period</span>
+                <strong class="mono-metric">
+                  {{ detail.orbitalData.orbitalPeriodDays || '—' }} d
+                </strong>
+              </div>
+              <div class="orbital-stat">
+                <span>Eccentricity</span>
+                <strong class="mono-metric">{{ detail.orbitalData.eccentricity || '—' }}</strong>
+              </div>
+              <div class="orbital-stat">
+                <span>Inclination</span>
+                <strong class="mono-metric">
+                  {{ detail.orbitalData.inclinationDeg || '—' }}°
+                </strong>
+              </div>
+              <div class="orbital-stat">
+                <span>Semi-Major Axis</span>
+                <strong class="mono-metric">
+                  {{ detail.orbitalData.semiMajorAxisAu || '—' }} AU
+                </strong>
+              </div>
+            </div>
+
+            @if (detail.orbitalData.orbitClassDescription) {
+              <p class="orbit-desc">{{ detail.orbitalData.orbitClassDescription }}</p>
+            }
+
+            <div class="approaches-section">
+              <h5>Close Approaches ({{ detail.closeApproaches.length }})</h5>
+              <div class="approaches-list">
+                @for (approach of detail.closeApproaches.slice(0, 6); track $index) {
+                  <div class="approach-row">
+                    <div>
+                      <strong class="mono-metric">{{ approach.closeApproachDate }}</strong>
+                      <span class="sub-metric"> · {{ approach.orbitingBody }}</span>
+                    </div>
+                    <div class="mono-metric approach-metrics">
+                      <span>{{ approach.lunarDistance | number: '1.2-2' }} LD</span>
+                      <span>{{ approach.relativeVelocityKmh | number: '1.0-0' }} km/h</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </aside>
+    }
+  </section>
+</div>
+
+@if (watchlistModalTarget(); as target) {
+  <div class="modal-backdrop" (click)="closeWatchlistModal()">
+    <section
+      class="hud-panel hud-panel--elevated watchlist-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="drawer-header">
+        <div>
+          <span class="telemetry-badge telemetry-badge--nasa">WATCHLIST ALERT</span>
+          <h3>Track {{ target.name }}</h3>
+        </div>
+        <button type="button" class="od-btn" (click)="closeWatchlistModal()">✕</button>
+      </div>
+
+      <label class="filter-field">
+        <span>Alert Threshold (Lunar Distance)</span>
+        <input
+          type="number"
+          step="0.01"
+          min="0.0001"
+          class="od-input mono-metric"
+          [ngModel]="thresholdLunarDist()"
+          (ngModelChange)="thresholdLunarDist.set($event)"
+        />
+      </label>
+
+      <label class="checkbox-row">
+        <input
+          type="checkbox"
+          [ngModel]="notifyOnHazardous()"
+          (ngModelChange)="notifyOnHazardous.set($event)"
+        />
+        <span>Notify when flagged potentially hazardous</span>
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="od-btn" (click)="closeWatchlistModal()">Cancel</button>
+        <button
+          type="button"
+          class="od-btn od-btn--primary"
+          [disabled]="savingWatchlist()"
+          (click)="saveToWatchlist()"
+        >
+          {{ savingWatchlist() ? 'Saving...' : 'Confirm Tracking' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}

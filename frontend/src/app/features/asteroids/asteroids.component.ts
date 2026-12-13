@@ -1,95 +1,358 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  debounced,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ECElementEvent, EChartsCoreOption } from 'echarts/core';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { AuthStore } from '../../core/auth/auth.store';
+import {
+  AsteroidDetailDto,
+  AsteroidSummaryDto,
+  PagedResponse,
+  TelemetryEnvelope,
+} from '../../core/models/telemetry.models';
+import { TelemetryApiService } from '../../core/services/telemetry-api.service';
+import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.store';
 
 @Component({
   selector: 'app-asteroids',
+  imports: [DecimalPipe, FormsModule, NgxEchartsDirective],
+  templateUrl: './asteroids.component.html',
+  styleUrl: './asteroids.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="hud-panel feature-stage">
-      <header class="stage-header">
-        <div>
-          <span class="telemetry-badge telemetry-badge--nasa">NEOWS TELEMETRY</span>
-          <h1>Near-Earth Asteroid Radar</h1>
-          <p>
-            Track close approaches, lunar miss-distance vectors, diameter estimates, and hazardous
-            classifications across a 7-day orbital window.
-          </p>
-        </div>
-        <span class="telemetry-badge telemetry-badge--live">
-          <span class="status-dot"></span>
-          CHANNEL READY
-        </span>
-      </header>
-      <div class="stage-grid">
-        <div class="hud-panel hud-panel--elevated stage-card">
-          <span class="mono-metric card-kicker">ENDPOINT</span>
-          <h3>GET /api/v1/asteroids/feed</h3>
-          <p>Supports hazardous filtering, miss-distance or diameter sorting, and pagination.</p>
-        </div>
-        <div class="hud-panel hud-panel--elevated stage-card">
-          <span class="mono-metric card-kicker">ORBITAL DETAIL</span>
-          <h3>GET /api/v1/asteroids/:neoId</h3>
-          <p>Delivers Keplerian orbital parameters and multi-epoch close-approach telemetry.</p>
-        </div>
-      </div>
-    </section>
-  `,
-  styles: `
-    .feature-stage {
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .stage-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
-      flex-wrap: wrap;
-
-      h1 {
-        margin-top: 0.65rem;
-        font-size: 1.75rem;
-      }
-
-      p {
-        margin: 0.45rem 0 0;
-        color: var(--od-text-secondary);
-        max-width: 66ch;
-        line-height: 1.5;
-      }
-    }
-
-    .stage-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1rem;
-    }
-
-    .stage-card {
-      padding: 1.15rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-
-      h3 {
-        font-size: 1.05rem;
-      }
-
-      p {
-        margin: 0;
-        font-size: 0.88rem;
-        color: var(--od-text-secondary);
-        line-height: 1.45;
-      }
-    }
-
-    .card-kicker {
-      font-size: 0.7rem;
-      color: var(--od-accent-cyan);
-      letter-spacing: 0.08em;
-    }
-  `,
 })
-export class AsteroidsComponent {}
+export class AsteroidsComponent {
+  private readonly telemetryApi = inject(TelemetryApiService);
+  private readonly telemetryStatus = inject(TelemetryStatusStore);
+  protected readonly authStore = inject(AuthStore);
+
+  private readonly todayUtc = new Date().toISOString().slice(0, 10);
+
+  protected readonly startDate = signal(this.todayUtc);
+  protected readonly endDate = signal(addDaysIso(this.todayUtc, 6));
+  protected readonly hazardousOnly = signal(false);
+  protected readonly sortBy = signal<'missDistance' | 'diameter'>('missDistance');
+  protected readonly sortDir = signal<'asc' | 'desc'>('asc');
+  protected readonly page = signal(0);
+  protected readonly size = signal(20);
+  protected readonly searchTerm = signal('');
+
+  protected readonly debouncedSearch = debounced(this.searchTerm, 350);
+
+  protected readonly selectedNeoId = linkedSignal<string, string | null>({
+    source: () =>
+      [
+        this.startDate(),
+        this.endDate(),
+        this.hazardousOnly(),
+        this.sortBy(),
+        this.sortDir(),
+        this.page(),
+        this.debouncedSearch.value() ?? '',
+      ].join('|'),
+    computation: () => null,
+  });
+
+  protected readonly feedResource = httpResource<
+    TelemetryEnvelope<PagedResponse<AsteroidSummaryDto>>
+  >(() => ({
+    url: '/api/v1/asteroids/feed',
+    params: {
+      startDate: this.startDate(),
+      endDate: this.endDate(),
+      hazardousOnly: this.hazardousOnly(),
+      sortBy: this.sortBy(),
+      sortDir: this.sortDir(),
+      page: this.page(),
+      size: this.size(),
+    },
+  }));
+
+  protected readonly detailResource = httpResource<TelemetryEnvelope<AsteroidDetailDto>>(() => {
+    const neoId = this.selectedNeoId();
+    if (!neoId) {
+      return undefined;
+    }
+    return {
+      url: `/api/v1/asteroids/${encodeURIComponent(neoId)}`,
+    };
+  });
+
+  protected readonly pagedData = computed(() => this.feedResource.value()?.data ?? null);
+
+  protected readonly visibleAsteroids = computed(() => {
+    const items = this.pagedData()?.content ?? [];
+    const query = (this.debouncedSearch.value() ?? '').trim().toLowerCase();
+    if (!query) {
+      return items;
+    }
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.neoReferenceId.toLowerCase().includes(query)
+    );
+  });
+
+  protected readonly totalObjectsKpi = computed(() => {
+    const query = (this.debouncedSearch.value() ?? '').trim();
+    if (query) {
+      return this.visibleAsteroids().length;
+    }
+    return this.pagedData()?.totalElements ?? 0;
+  });
+
+  protected readonly hazardousCountKpi = computed(
+    () => this.visibleAsteroids().filter((item) => item.hazardous).length
+  );
+
+  protected readonly closestApproachKpi = computed(() => {
+    const items = this.visibleAsteroids();
+    if (items.length === 0) {
+      return null;
+    }
+    return items.reduce((closest, current) =>
+      current.lunarDistance < closest.lunarDistance ? current : closest
+    );
+  });
+
+  protected readonly chartOption = computed<EChartsCoreOption>(() => {
+    const items = this.visibleAsteroids();
+    const nominalPoints = items
+      .filter((item) => !item.hazardous)
+      .map((item) => [
+        Number(item.avgDiameterKm.toFixed(4)),
+        Number(item.lunarDistance.toFixed(3)),
+        item.neoReferenceId,
+        item.name,
+        item.missDistanceKm,
+        item.closeApproachDate,
+      ]);
+    const hazardousPoints = items
+      .filter((item) => item.hazardous)
+      .map((item) => [
+        Number(item.avgDiameterKm.toFixed(4)),
+        Number(item.lunarDistance.toFixed(3)),
+        item.neoReferenceId,
+        item.name,
+        item.missDistanceKm,
+        item.closeApproachDate,
+      ]);
+
+    return {
+      backgroundColor: 'transparent',
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: '#160E2E',
+        borderColor: 'rgba(56, 189, 248, 0.35)',
+        textStyle: {
+          color: '#F8FAFC',
+          fontFamily: 'JetBrains Mono, monospace',
+          fontSize: 12,
+        },
+        formatter: (params: unknown) => {
+          const p = params as { seriesName?: string; value?: (string | number)[] };
+          const v = p.value ?? [];
+          return [
+            `<strong>${v[3] ?? 'Object'}</strong>`,
+            `ID: ${v[2] ?? '-'}`,
+            `Classification: ${p.seriesName ?? '-'}`,
+            `Avg Diameter: ${v[0] ?? 0} km`,
+            `Miss Distance: ${v[1] ?? 0} LD`,
+            `Approach: ${v[5] ?? '-'}`,
+          ].join('<br/>');
+        },
+      },
+      legend: {
+        top: 6,
+        right: 12,
+        textStyle: { color: '#CBD5E1', fontFamily: 'Inter, sans-serif' },
+      },
+      grid: { left: 56, right: 24, top: 44, bottom: 48 },
+      xAxis: {
+        type: 'value',
+        name: 'Avg Diameter (km)',
+        nameLocation: 'middle',
+        nameGap: 30,
+        nameTextStyle: { color: '#94A3B8', fontFamily: 'JetBrains Mono, monospace' },
+        axisLabel: { color: '#94A3B8', fontFamily: 'JetBrains Mono, monospace' },
+        splitLine: { lineStyle: { color: 'rgba(56, 189, 248, 0.1)' } },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'Miss Distance (LD)',
+        nameTextStyle: { color: '#94A3B8', fontFamily: 'JetBrains Mono, monospace' },
+        axisLabel: { color: '#94A3B8', fontFamily: 'JetBrains Mono, monospace' },
+        splitLine: { lineStyle: { color: 'rgba(56, 189, 248, 0.1)' } },
+      },
+      series: [
+        {
+          name: 'Nominal',
+          type: 'scatter',
+          symbolSize: 11,
+          itemStyle: {
+            color: '#38BDF8',
+            shadowBlur: 10,
+            shadowColor: 'rgba(56, 189, 248, 0.45)',
+          },
+          data: nominalPoints,
+        },
+        {
+          name: 'Hazardous',
+          type: 'scatter',
+          symbolSize: 14,
+          itemStyle: {
+            color: '#FC3D21',
+            shadowBlur: 14,
+            shadowColor: 'rgba(252, 61, 33, 0.6)',
+          },
+          data: hazardousPoints,
+        },
+      ],
+    };
+  });
+
+  // Watchlist Modal State
+  protected readonly watchlistModalTarget = signal<AsteroidSummaryDto | null>(null);
+  protected readonly thresholdLunarDist = signal(5);
+  protected readonly notifyOnHazardous = signal(true);
+  protected readonly savingWatchlist = signal(false);
+
+  protected onStartDateChange(nextStart: string): void {
+    if (!nextStart) {
+      return;
+    }
+    this.startDate.set(nextStart);
+    const currentEnd = this.endDate();
+    if (currentEnd < nextStart || diffDaysIso(nextStart, currentEnd) > 7) {
+      this.endDate.set(addDaysIso(nextStart, 6));
+    }
+    this.page.set(0);
+  }
+
+  protected onEndDateChange(nextEnd: string): void {
+    if (!nextEnd) {
+      return;
+    }
+    const start = this.startDate();
+    if (nextEnd < start) {
+      this.endDate.set(start);
+    } else if (diffDaysIso(start, nextEnd) > 7) {
+      this.endDate.set(addDaysIso(start, 7));
+      this.telemetryStatus.pushToast({
+        severity: 'warning',
+        title: '7-Day Span Enforced',
+        message: 'NASA NeoWs feed queries are capped at a 7-day range.',
+      });
+    } else {
+      this.endDate.set(nextEnd);
+    }
+    this.page.set(0);
+  }
+
+  protected toggleHazardousOnly(): void {
+    this.hazardousOnly.update((value) => !value);
+    this.page.set(0);
+  }
+
+  protected changeSort(column: 'missDistance' | 'diameter'): void {
+    if (this.sortBy() === column) {
+      this.sortDir.update((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sortBy.set(column);
+      this.sortDir.set('asc');
+    }
+    this.page.set(0);
+  }
+
+  protected goToPage(nextPage: number): void {
+    const totalPages = this.pagedData()?.totalPages ?? 0;
+    if (nextPage >= 0 && nextPage < totalPages) {
+      this.page.set(nextPage);
+    }
+  }
+
+  protected selectAsteroid(neoId: string): void {
+    this.selectedNeoId.set(neoId);
+  }
+
+  protected closeDetail(): void {
+    this.selectedNeoId.set(null);
+  }
+
+  protected onChartClick(event: ECElementEvent): void {
+    const raw = event.value;
+    if (Array.isArray(raw) && typeof raw[2] === 'string') {
+      this.selectAsteroid(raw[2]);
+    }
+  }
+
+  protected openWatchlistModal(asteroid: AsteroidSummaryDto): void {
+    if (!this.authStore.isAuthenticated()) {
+      this.telemetryStatus.pushToast({
+        severity: 'info',
+        title: 'Operator Sign-In Required',
+        message: 'Sign in to add near-Earth objects to your personal watchlist.',
+      });
+      this.authStore.openAuthModal();
+      return;
+    }
+
+    this.watchlistModalTarget.set(asteroid);
+    this.thresholdLunarDist.set(Math.max(0.1, Number(asteroid.lunarDistance.toFixed(2))));
+    this.notifyOnHazardous.set(true);
+  }
+
+  protected closeWatchlistModal(): void {
+    this.watchlistModalTarget.set(null);
+  }
+
+  protected saveToWatchlist(): void {
+    const target = this.watchlistModalTarget();
+    if (!target || this.savingWatchlist()) {
+      return;
+    }
+
+    this.savingWatchlist.set(true);
+    this.telemetryApi
+      .addWatchlistAsteroid({
+        neoReferenceId: target.neoReferenceId,
+        asteroidName: target.name,
+        alertThresholdLunarDist: Math.max(0.0001, Number(this.thresholdLunarDist()) || 1),
+        notifyOnHazardous: this.notifyOnHazardous(),
+      })
+      .subscribe({
+        next: () => {
+          this.savingWatchlist.set(false);
+          this.watchlistModalTarget.set(null);
+          this.telemetryStatus.pushToast({
+            severity: 'info',
+            title: 'Asteroid Tracked',
+            message: `${target.name} added to your operator watchlist.`,
+          });
+        },
+        error: () => {
+          this.savingWatchlist.set(false);
+        },
+      });
+  }
+}
+
+function addDaysIso(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function diffDaysIso(startIso: string, endIso: string): number {
+  const startMs = Date.parse(`${startIso}T00:00:00Z`);
+  const endMs = Date.parse(`${endIso}T00:00:00Z`);
+  return Math.round((endMs - startMs) / 86_400_000);
+}

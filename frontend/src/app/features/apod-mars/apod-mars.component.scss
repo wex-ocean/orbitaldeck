@@ -1,0 +1,185 @@
+.imagery-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.apod-section,
+.epic-section {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  h1 {
+    margin-top: 0.5rem;
+    font-size: 1.6rem;
+  }
+
+  h2 {
+    margin-top: 0.5rem;
+    font-size: 1.35rem;
+  }
+}
+
+.apod-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  span {
+    font-size: 0.75rem;
+    color: var(--od-text-secondary);
+  }
+}
+
+.apod-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.media-frame {
+  border-radius: var(--od-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--od-border-hud);
+  background: rgba(7, 9, 19, 0.85);
+}
+
+.apod-image {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: cover;
+}
+
+.apod-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.apod-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+
+  h2 {
+    font-size: 1.35rem;
+  }
+}
+
+.badge-row {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.apod-explanation {
+  margin: 0;
+  color: var(--od-text-secondary);
+  line-height: 1.65;
+  font-size: 0.92rem;
+}
+
+.archival-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1rem;
+  border-radius: var(--od-radius-sm);
+  background: linear-gradient(135deg, rgba(11, 61, 145, 0.45), rgba(91, 33, 182, 0.4));
+  border: 1px solid rgba(56, 189, 248, 0.35);
+
+  p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #e0f2fe;
+  }
+}
+
+.epic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.epic-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.epic-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #070913;
+}
+
+.epic-meta {
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--od-text-secondary);
+    line-height: 1.4;
+  }
+}
+
+.epic-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.epic-id {
+  color: var(--od-accent-cyan);
+}
+
+.epic-date {
+  color: var(--od-text-muted);
+}
+
+.loading-text {
+  color: var(--od-accent-cyan);
+  font-size: 0.88rem;
+}
+
+.empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--od-text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 960px) {
+  .apod-stage {
+    grid-template-columns: 1fr;
+  }
+}

@@ -21,6 +21,7 @@ export interface ApodDto {
   url: string;
   hdUrl: string | null;
   copyright: string;
+  serviceVersion: string;
 }
 
 export interface AsteroidSummaryDto {

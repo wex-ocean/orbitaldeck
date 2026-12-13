@@ -9,6 +9,7 @@ public record ApodDto(
         String mediaType,
         String url,
         String hdUrl,
-        String copyright
+        String copyright,
+        String serviceVersion
 ) {
 }

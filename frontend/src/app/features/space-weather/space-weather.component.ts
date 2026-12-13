@@ -1,81 +1,148 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { SpaceWeatherEventDto, SpaceWeatherType } from '../../core/models/telemetry.models';
+import { TelemetryApiService } from '../../core/services/telemetry-api.service';
 
 @Component({
   selector: 'app-space-weather',
+  imports: [FormsModule],
+  templateUrl: './space-weather.component.html',
+  styleUrl: './space-weather.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="hud-panel feature-stage">
-      <header class="stage-header">
-        <div>
-          <span class="telemetry-badge telemetry-badge--violet">DONKI HELIOPHYSICS</span>
-          <h1>Space Weather Command</h1>
-          <p>
-            Concurrent virtual-thread telemetry across Solar Flares (FLR), Coronal Mass Ejections
-            (CME), and Geomagnetic Storms (GST).
-          </p>
-        </div>
-        <span class="telemetry-badge telemetry-badge--live">
-          <span class="status-dot"></span>
-          CHANNEL READY
-        </span>
-      </header>
-      <div class="hud-panel hud-panel--elevated stage-card">
-        <span class="mono-metric card-kicker">ENDPOINT</span>
-        <h3>GET /api/v1/space-weather</h3>
-        <p>Normalizes multi-stream DONKI events with peak timestamps, Kp indices, and linked IDs.</p>
-      </div>
-    </section>
-  `,
-  styles: `
-    .feature-stage {
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
-    }
-
-    .stage-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 1rem;
-      flex-wrap: wrap;
-
-      h1 {
-        margin-top: 0.65rem;
-        font-size: 1.75rem;
-      }
-
-      p {
-        margin: 0.45rem 0 0;
-        color: var(--od-text-secondary);
-        max-width: 66ch;
-        line-height: 1.5;
-      }
-    }
-
-    .stage-card {
-      padding: 1.15rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-
-      h3 {
-        font-size: 1.05rem;
-      }
-
-      p {
-        margin: 0;
-        font-size: 0.88rem;
-        color: var(--od-text-secondary);
-      }
-    }
-
-    .card-kicker {
-      font-size: 0.7rem;
-      color: var(--od-accent-cyan);
-      letter-spacing: 0.08em;
-    }
-  `,
 })
-export class SpaceWeatherComponent {}
+export class SpaceWeatherComponent {
+  private readonly telemetryApi = inject(TelemetryApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly todayUtc = new Date().toISOString().slice(0, 10);
+
+  protected readonly startDate = signal(subtractDaysIso(this.todayUtc, 7));
+  protected readonly endDate = signal(this.todayUtc);
+  protected readonly activeTypes = signal<readonly SpaceWeatherType[]>(['FLR', 'CME', 'GST']);
+  protected readonly autoRefresh = signal(false);
+  protected readonly refreshTick = signal(0);
+
+  protected readonly eventTypes: readonly SpaceWeatherType[] = ['FLR', 'CME', 'GST'];
+
+  protected readonly weatherResource = rxResource({
+    params: () => ({
+      startDate: this.startDate(),
+      endDate: this.endDate(),
+      tick: this.refreshTick(),
+    }),
+    stream: ({ params }) =>
+      this.telemetryApi.getSpaceWeather({
+        startDate: params.startDate,
+        endDate: params.endDate,
+      }),
+  });
+
+  protected readonly filteredEvents = computed(() => {
+    const events = this.weatherResource.value()?.data ?? [];
+    const allowed = new Set<string>(this.activeTypes());
+    return events.filter((event) => allowed.has(event.type));
+  });
+
+  protected readonly totalSolarEvents = computed(() => this.filteredEvents().length);
+
+  protected readonly activeRegionsCount = computed(() => {
+    const regions = new Set<number>();
+    for (const event of this.filteredEvents()) {
+      if (event.activeRegionNum !== null && event.activeRegionNum !== undefined) {
+        regions.add(event.activeRegionNum);
+      }
+    }
+    return regions.size;
+  });
+
+  protected readonly peakFlareClass = computed(() => {
+    const flares = this.filteredEvents().filter(
+      (event) => event.type === 'FLR' && Boolean(event.classType)
+    );
+    if (flares.length === 0) {
+      return 'None';
+    }
+    return flares.reduce((peak, current) =>
+      flareScore(current.classType) > flareScore(peak.classType) ? current : peak
+    ).classType!;
+  });
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const intervalId = window.setInterval(() => {
+        if (this.autoRefresh()) {
+          this.refreshTick.update((v) => v + 1);
+        }
+      }, 60_000);
+      this.destroyRef.onDestroy(() => window.clearInterval(intervalId));
+    }
+  }
+
+  protected isTypeEnabled(type: SpaceWeatherType): boolean {
+    return this.activeTypes().includes(type);
+  }
+
+  protected toggleType(type: SpaceWeatherType): void {
+    this.activeTypes.update((current) => {
+      if (current.includes(type)) {
+        return current.length > 1 ? current.filter((item) => item !== type) : current;
+      }
+      return [...current, type];
+    });
+  }
+
+  protected manualRefresh(): void {
+    this.refreshTick.update((v) => v + 1);
+  }
+
+  protected toggleAutoRefresh(): void {
+    this.autoRefresh.update((v) => !v);
+  }
+
+  protected severityTier(event: SpaceWeatherEventDto): 'critical' | 'caution' | 'nominal' {
+    const cls = (event.classType ?? '').trim().toUpperCase();
+    if (cls.startsWith('X')) {
+      return 'critical';
+    }
+    if (cls.startsWith('M')) {
+      return 'caution';
+    }
+    if (event.type === 'GST') {
+      const kpMatch = /kp\s*([0-9.]+)/i.exec(cls);
+      const kp = kpMatch ? Number(kpMatch[1]) : 0;
+      if (kp >= 7) {
+        return 'critical';
+      }
+      if (kp >= 5) {
+        return 'caution';
+      }
+    }
+    return 'nominal';
+  }
+}
+
+function flareScore(classType: string | null): number {
+  if (!classType) {
+    return 0;
+  }
+  const normalized = classType.trim().toUpperCase();
+  const rankMap: Record<string, number> = { A: 1, B: 2, C: 3, M: 4, X: 5 };
+  const letter = normalized.charAt(0);
+  const rank = rankMap[letter] ?? 0;
+  const magnitude = Number.parseFloat(normalized.slice(1)) || 0;
+  return rank * 1000 + magnitude;
+}
+
+function subtractDaysIso(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}

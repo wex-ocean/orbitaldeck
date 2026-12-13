@@ -104,7 +104,8 @@ public class ApodService {
                 NasaPayloadMapper.asString(raw.get("media_type")),
                 NasaPayloadMapper.asString(raw.get("url")),
                 NasaPayloadMapper.asString(raw.get("hdurl")),
-                NasaPayloadMapper.asNonBlankString(raw.get("copyright"), DEFAULT_COPYRIGHT)
+                NasaPayloadMapper.asNonBlankString(raw.get("copyright"), DEFAULT_COPYRIGHT),
+                NasaPayloadMapper.asNonBlankString(raw.get("service_version"), "v1")
         );
     }
 }

@@ -1,0 +1,138 @@
+<div class="earth-page">
+  <section class="hud-panel controls-panel">
+    <div class="controls-header">
+      <div>
+        <span class="telemetry-badge telemetry-badge--alert">EONET v3 GEOJSON</span>
+        <h1>Earth Hazards Observatory</h1>
+      </div>
+
+      <div class="controls-status">
+        @if (eventsResource.isLoading()) {
+          <span class="telemetry-badge telemetry-badge--violet">SYNCING GEOJSON...</span>
+        } @else {
+          <span class="telemetry-badge telemetry-badge--live">
+            <span class="status-dot"></span>
+            {{ features().length }} EVENTS PLOTTED
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label class="filter-field">
+        <span>Category</span>
+        <select
+          class="od-input"
+          [ngModel]="category()"
+          (ngModelChange)="category.set($event)"
+        >
+          <option value="all">All Hazards</option>
+          <option value="wildfires">Wildfires</option>
+          <option value="severeStorms">Severe Storms</option>
+          <option value="volcanoes">Volcanoes</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Event Status</span>
+        <select
+          class="od-input"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event)"
+        >
+          <option value="open">Open</option>
+          <option value="closed">Closed</option>
+          <option value="all">All</option>
+        </select>
+      </label>
+
+      <label class="filter-field">
+        <span>Rolling Window</span>
+        <select
+          class="od-input"
+          [ngModel]="days()"
+          (ngModelChange)="setDays($event)"
+        >
+          <option [value]="7">Last 7 Days</option>
+          <option [value]="14">Last 14 Days</option>
+          <option [value]="30">Last 30 Days</option>
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button type="button" class="od-btn" (click)="eventsResource.reload()">
+          Refresh Feed
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="map-workspace">
+    <div class="hud-panel map-panel">
+      <div #mapHost class="leaflet-host" aria-label="EONET Earth hazards map"></div>
+    </div>
+
+    <aside class="hud-panel feed-panel" aria-label="Earth hazard feed">
+      <header class="feed-header">
+        <h2>Event Telemetry Feed</h2>
+        <span class="mono-metric feed-count">{{ features().length }}</span>
+      </header>
+
+      @if (eventsResource.error()) {
+        <div class="empty-state">
+          <p>Unable to load EONET v3 GeoJSON events.</p>
+          <button type="button" class="od-btn od-btn--primary" (click)="eventsResource.reload()">
+            Retry Feed
+          </button>
+        </div>
+      } @else if (features().length === 0 && !eventsResource.isLoading()) {
+        <div class="empty-state">
+          <p>No active Earth hazard events for the selected filters.</p>
+        </div>
+      } @else {
+        <div class="event-list">
+          @for (feature of features(); track feature.properties.id) {
+            <article
+              class="event-card"
+              [class.is-selected]="selectedEventId() === feature.properties.id"
+              (click)="focusFeature(feature)"
+            >
+              <div class="event-top">
+                <span class="cat-dot" [style.background]="categoryColor(feature)"></span>
+                <span class="mono-metric event-cat">
+                  {{ feature.properties.categories[0]?.title || 'General' }}
+                </span>
+                <span class="telemetry-badge">{{ feature.properties.status }}</span>
+              </div>
+
+              <h3>{{ feature.properties.title }}</h3>
+
+              <div class="event-meta mono-metric">
+                <span>{{ feature.geometry?.type || 'N/A' }}</span>
+                <span>{{ feature.properties.id }}</span>
+              </div>
+
+              <div class="event-actions">
+                <button
+                  type="button"
+                  class="od-btn"
+                  (click)="$event.stopPropagation(); focusFeature(feature)"
+                >
+                  Locate
+                </button>
+                <button
+                  type="button"
+                  class="od-btn od-btn--primary"
+                  [disabled]="watchingId() === feature.properties.id"
+                  (click)="$event.stopPropagation(); watchEvent(feature)"
+                >
+                  {{ watchingId() === feature.properties.id ? 'Saving...' : 'Watch Event' }}
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </aside>
+  </section>
+</div>

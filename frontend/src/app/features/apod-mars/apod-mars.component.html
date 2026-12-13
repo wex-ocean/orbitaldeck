@@ -1,0 +1,131 @@
+<div class="imagery-page">
+  <section class="hud-panel apod-section">
+    <header class="section-header">
+      <div>
+        <span class="telemetry-badge telemetry-badge--nasa">ASTRONOMY PICTURE OF THE DAY</span>
+        <h1>Cosmic Imagery Observatory</h1>
+      </div>
+
+      <div class="apod-controls">
+        <label class="date-field">
+          <span>APOD Date</span>
+          <input
+            type="date"
+            class="od-input"
+            [max]="todayUtc"
+            [ngModel]="selectedDate()"
+            (ngModelChange)="selectedDate.set($event)"
+          />
+        </label>
+
+        @if (apodItem()?.hdUrl) {
+          <button
+            type="button"
+            class="od-btn"
+            [class.od-btn--primary]="preferHd()"
+            (click)="preferHd.set(!preferHd())"
+          >
+            {{ preferHd() ? 'Quality: HD' : 'Quality: Standard' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (apodResource.isLoading()) {
+      <p class="loading-text mono-metric">Retrieving APOD telemetry...</p>
+    } @else if (apodResource.error()) {
+      <div class="empty-state">
+        <p>Unable to load Astronomy Picture of the Day for {{ selectedDate() }}.</p>
+        <button type="button" class="od-btn od-btn--primary" (click)="apodResource.reload()">
+          Retry APOD
+        </button>
+      </div>
+    } @else if (apodItem(); as apod) {
+      <div class="apod-stage">
+        <div class="media-frame">
+          @if (apod.mediaType === 'video') {
+            @if (safeVideoUrl(); as videoUrl) {
+              <iframe
+                [src]="videoUrl"
+                [title]="apod.title"
+                class="apod-video"
+                allowfullscreen
+              ></iframe>
+            } @else {
+              <a class="od-btn od-btn--primary" [href]="apod.url" target="_blank" rel="noopener">
+                Open External Video
+              </a>
+            }
+          } @else {
+            <img
+              [src]="displayImageUrl() || apod.url"
+              [alt]="apod.title"
+              class="apod-image"
+            />
+          }
+        </div>
+
+        <div class="apod-details">
+          <div class="badge-row">
+            <span class="telemetry-badge telemetry-badge--live">{{ apod.date }}</span>
+            <span class="telemetry-badge telemetry-badge--violet">
+              API {{ apod.serviceVersion }}
+            </span>
+            <span class="telemetry-badge">{{ apod.copyright }}</span>
+          </div>
+          <h2>{{ apod.title }}</h2>
+          <p class="apod-explanation">{{ apod.explanation }}</p>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="hud-panel epic-section">
+    <header class="section-header">
+      <div>
+        <span class="telemetry-badge telemetry-badge--violet">MARS ARCHIVE &amp; EPIC FALLBACK</span>
+        <h2>Planetary Imagery Downlink</h2>
+      </div>
+      <button type="button" class="od-btn" (click)="marsResource.reload()">
+        Refresh Imagery
+      </button>
+    </header>
+
+    @if (marsGallery(); as gallery) {
+      <div class="archival-banner" role="status">
+        <span class="telemetry-badge telemetry-badge--nasa">{{ gallery.providerStatus }}</span>
+        <p>{{ gallery.notice }}</p>
+      </div>
+
+      @if (gallery.epicImages.length === 0) {
+        <div class="empty-state">
+          <p>No EPIC natural imagery frames returned.</p>
+        </div>
+      } @else {
+        <div class="epic-grid">
+          @for (frame of gallery.epicImages; track frame.identifier) {
+            <article class="hud-panel hud-panel--elevated epic-card">
+              @if (frame.imageUrl) {
+                <img
+                  [src]="frame.imageUrl"
+                  [alt]="frame.caption || frame.identifier"
+                  loading="lazy"
+                  class="epic-thumb"
+                />
+              }
+              <div class="epic-meta">
+                <div class="epic-top">
+                  <span class="mono-metric epic-id">{{ frame.identifier }}</span>
+                  <span class="mono-metric epic-date">{{ frame.date }}</span>
+                </div>
+                <p>{{ frame.caption || 'DSCOVR EPIC Earth Natural Color Observation' }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    } @else if (marsResource.isLoading()) {
+      <p class="loading-text mono-metric">Loading planetary archive fallback...</p>
+    }
+  </section>
+</div>

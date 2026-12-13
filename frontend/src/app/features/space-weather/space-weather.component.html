@@ -1,0 +1,159 @@
+<div class="swx-page">
+  <section class="hud-panel controls-panel">
+    <div class="controls-header">
+      <div>
+        <span class="telemetry-badge telemetry-badge--violet">DONKI HELIOPHYSICS</span>
+        <h1>Space Weather Monitor</h1>
+      </div>
+
+      <div class="controls-status">
+        @if (weatherResource.isLoading()) {
+          <span class="telemetry-badge telemetry-badge--violet">POLLING DONKI...</span>
+        } @else {
+          <span class="telemetry-badge telemetry-badge--live">
+            <span class="status-dot"></span>
+            SOLAR STREAM ACTIVE
+          </span>
+        }
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label class="filter-field">
+        <span>Start Date</span>
+        <input
+          type="date"
+          class="od-input"
+          [ngModel]="startDate()"
+          (ngModelChange)="startDate.set($event)"
+        />
+      </label>
+
+      <label class="filter-field">
+        <span>End Date</span>
+        <input
+          type="date"
+          class="od-input"
+          [ngModel]="endDate()"
+          (ngModelChange)="endDate.set($event)"
+        />
+      </label>
+
+      <div class="type-toggles" role="group" aria-label="Space weather event streams">
+        @for (type of eventTypes; track type) {
+          <button
+            type="button"
+            class="od-btn"
+            [class.od-btn--primary]="isTypeEnabled(type)"
+            (click)="toggleType(type)"
+          >
+            {{ type }}
+          </button>
+        }
+      </div>
+
+      <div class="refresh-actions">
+        <button
+          type="button"
+          class="od-btn"
+          [class.od-btn--primary]="autoRefresh()"
+          (click)="toggleAutoRefresh()"
+        >
+          Auto-Refresh: {{ autoRefresh() ? 'ON (60s)' : 'OFF' }}
+        </button>
+        <button type="button" class="od-btn" (click)="manualRefresh()">
+          Refresh Now
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-grid">
+    <article class="hud-panel kpi-card kpi-card--alert">
+      <span class="kpi-label">PEAK FLARE CLASS</span>
+      <strong class="mono-metric kpi-value">{{ peakFlareClass() }}</strong>
+      <span class="kpi-sub">Highest X-ray flux in window</span>
+    </article>
+
+    <article class="hud-panel kpi-card kpi-card--cyan">
+      <span class="kpi-label">TOTAL SOLAR EVENTS</span>
+      <strong class="mono-metric kpi-value">{{ totalSolarEvents() }}</strong>
+      <span class="kpi-sub">Normalized FLR / CME / GST</span>
+    </article>
+
+    <article class="hud-panel kpi-card">
+      <span class="kpi-label">ACTIVE REGIONS</span>
+      <strong class="mono-metric kpi-value">{{ activeRegionsCount() }}</strong>
+      <span class="kpi-sub">Distinct NOAA sunspot regions</span>
+    </article>
+  </section>
+
+  <section class="hud-panel timeline-panel">
+    <header class="timeline-header">
+      <h2>Chronological Mission Timeline</h2>
+      <span class="mono-metric sub-text">{{ filteredEvents().length }} events</span>
+    </header>
+
+    @if (weatherResource.error()) {
+      <div class="empty-state">
+        <p>Unable to load DONKI space weather events for the selected window.</p>
+        <button type="button" class="od-btn od-btn--primary" (click)="manualRefresh()">
+          Retry Telemetry
+        </button>
+      </div>
+    } @else if (filteredEvents().length === 0 && !weatherResource.isLoading()) {
+      <div class="empty-state">
+        <p>No FLR, CME, or GST events recorded for the selected filters.</p>
+      </div>
+    } @else {
+      <div class="timeline-list">
+        @for (event of filteredEvents(); track event.id + '-' + event.type) {
+          <article class="timeline-card" [class]="'tier-' + severityTier(event)">
+            <div class="timeline-top">
+              <span class="telemetry-badge telemetry-badge--nasa">{{ event.type }}</span>
+              @if (event.classType) {
+                <span
+                  class="telemetry-badge"
+                  [class.telemetry-badge--alert]="severityTier(event) === 'critical'"
+                  [class.telemetry-badge--stale]="severityTier(event) === 'caution'"
+                  [class.telemetry-badge--live]="severityTier(event) === 'nominal'"
+                >
+                  {{ event.classType }}
+                </span>
+              }
+              <span class="mono-metric event-id">{{ event.id }}</span>
+            </div>
+
+            <div class="timeline-metrics mono-metric">
+              <div>
+                <span class="metric-label">PEAK / START</span>
+                <span>{{ event.peakTime || '—' }}</span>
+              </div>
+              <div>
+                <span class="metric-label">END</span>
+                <span>{{ event.endTime || 'Ongoing / N/A' }}</span>
+              </div>
+              <div>
+                <span class="metric-label">LOCATION</span>
+                <span>{{ event.sourceLocation || '—' }}</span>
+              </div>
+              <div>
+                <span class="metric-label">ACTIVE REGION</span>
+                <span>{{ event.activeRegionNum ?? '—' }}</span>
+              </div>
+            </div>
+
+            @if (event.linkedEvents.length > 0) {
+              <div class="linked-chips">
+                <span class="metric-label">LINKED:</span>
+                @for (linkedId of event.linkedEvents; track linkedId) {
+                  <span class="chip mono-metric">{{ linkedId }}</span>
+                }
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>
