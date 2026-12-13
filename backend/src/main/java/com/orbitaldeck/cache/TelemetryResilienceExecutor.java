@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -106,9 +107,11 @@ public class TelemetryResilienceExecutor {
                  | RequestNotPermitted
                  | UpstreamRateLimitException
                  | UpstreamServiceException
-                 | HttpClientErrorException.TooManyRequests
-                 | HttpServerErrorException
-                 | ResourceAccessException ex) {
+                 | RestClientException ex) {
+            if (ex instanceof HttpClientErrorException
+                    && !(ex instanceof HttpClientErrorException.TooManyRequests)) {
+                throw ex;
+            }
             log.warn("Upstream telemetry failure for {}: {}. Checking PostgreSQL snapshot fallback.",
                     targetName, ex.getMessage());
             Optional<SnapshotFallback<T>> fallback = fallbackSupplier.get();

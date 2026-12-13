@@ -193,7 +193,10 @@ class OrbitalDeckIntegrationTest {
                 .withoutQueryParam("api_key"));
 
         // Clear Redis and simulate NASA 429 -> must fall back to PostgreSQL telemetry_snapshots (stale: true)
-        Objects.requireNonNull(cacheManager.getCache("neows-feed-past")).clear();
+        Cache neowsCache = Objects.requireNonNull(cacheManager.getCache("neows-feed-past"));
+        neowsCache.evict("2026-12-01:2026-12-02");
+        assertThat(neowsCache.get("2026-12-01:2026-12-02")).isNull();
+        nasaWireMock.resetMappings();
         nasaWireMock.stubFor(get(urlPathEqualTo("/neo/rest/v1/feed"))
                 .willReturn(aResponse()
                         .withStatus(429)

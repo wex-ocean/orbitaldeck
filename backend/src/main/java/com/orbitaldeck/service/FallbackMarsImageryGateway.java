@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -64,7 +66,8 @@ public class FallbackMarsImageryGateway implements MarsImageryGateway {
                 "epic",
                 () -> {
                     List<Map<String, Object>> items = nasaEpicClient.getLatestNaturalImages();
-                    Map<String, Object> payload = Map.of(ITEMS_KEY, items != null ? items : List.of());
+                    Map<String, Object> payload = new LinkedHashMap<>();
+                    payload.put(ITEMS_KEY, new ArrayList<>(items != null ? items : List.of()));
                     snapshotService.saveSnapshot(SOURCE_API, todayUtc, payload);
                     return payload;
                 },

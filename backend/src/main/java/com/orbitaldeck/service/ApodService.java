@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -70,7 +72,8 @@ public class ApodService {
                     List<Map<String, Object>> rawItems = count != null
                             ? nasaApodClient.getApodByCount(count)
                             : List.of(nasaApodClient.getApodByDate(date != null ? date.toString() : null));
-                    Map<String, Object> payload = Map.of(ITEMS_KEY, rawItems);
+                    Map<String, Object> payload = new LinkedHashMap<>();
+                    payload.put(ITEMS_KEY, new ArrayList<>(rawItems != null ? rawItems : List.of()));
                     snapshotService.saveSnapshot(SOURCE_API, snapshotDate, payload);
                     return payload;
                 },

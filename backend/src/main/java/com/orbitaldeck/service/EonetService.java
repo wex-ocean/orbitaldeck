@@ -57,12 +57,13 @@ public class EonetService {
         String normalizedCategory = blankToNull(category);
         String normalizedStatus = blankToNull(status);
         String normalizedBbox = blankToNull(bbox);
+        Integer effectiveDays = days != null ? days : 30;
 
         String cacheKey = String.format(
                 "cat=%s|status=%s|days=%s|bbox=%s",
                 normalizedCategory,
                 normalizedStatus,
-                days,
+                effectiveDays,
                 normalizedBbox
         );
 
@@ -77,7 +78,7 @@ public class EonetService {
                     Map<String, Object> payload = eonetClient.getEventsGeoJson(
                             normalizedCategory,
                             normalizedStatus,
-                            days,
+                            effectiveDays,
                             normalizedBbox
                     );
                     snapshotService.saveSnapshot(SOURCE_API, todayUtc, payload);

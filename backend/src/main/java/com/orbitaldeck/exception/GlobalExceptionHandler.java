@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.net.URI;
@@ -255,7 +256,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
             HttpServerErrorException.class,
             ResourceAccessException.class,
-            UpstreamServiceException.class
+            UpstreamServiceException.class,
+            RestClientException.class
     })
     public ResponseEntity<ProblemDetail> handleUpstreamFailure(
             Exception ex,

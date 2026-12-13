@@ -136,4 +136,29 @@ class NasaWireMockAclTest {
                 .satisfies(ex -> assertThat(((UpstreamServiceException) ex).getUpstreamStatus())
                         .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
     }
+
+    @Test
+    void normalizesEonetRssXmlContentTypeToJson() {
+        eonetServer.stubFor(get(urlPathEqualTo("/api/v3/events/geojson"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, "application/rss+xml; charset=utf-8")
+                        .withBody("""
+                                {
+                                  "type": "FeatureCollection",
+                                  "features": [
+                                    {
+                                      "type": "Feature",
+                                      "geometry": { "type": "Point", "coordinates": [-120.5, 38.7] },
+                                      "properties": { "id": "EONET_1", "title": "Test Fire" }
+                                    }
+                                  ]
+                                }
+                                """)));
+
+        Map<String, Object> geoJson = eonetClient.getEventsGeoJson(null, "open", 7, null);
+
+        assertThat(geoJson).containsEntry("type", "FeatureCollection");
+        assertThat(geoJson).containsKey("features");
+    }
 }

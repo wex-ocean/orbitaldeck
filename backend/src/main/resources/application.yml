@@ -40,7 +40,7 @@ spring:
       eonet:
         base-url: https://eonet.gsfc.nasa.gov
         connect-timeout: 5s
-        read-timeout: 15s
+        read-timeout: 30s
     serviceclient:
       nasa:
         base-url: ${spring.http.services.nasa.base-url}

@@ -11,6 +11,7 @@ import com.orbitaldeck.dto.TelemetryEnvelope;
 import com.orbitaldeck.exception.BadRequestException;
 import com.orbitaldeck.exception.UpstreamServiceException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -97,19 +98,13 @@ public class DonkiService {
     private Map<String, Object> fetchConcurrently(String startDate, String endDate) {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
             Future<List<Map<String, Object>>> flrFuture = executor.submit(() ->
-                    resilienceExecutor.runNasaRateLimitedWithRetry(
-                            () -> nasaDonkiClient.getSolarFlares(startDate, endDate)
-                    )
+                    fetchStreamSafely(() -> nasaDonkiClient.getSolarFlares(startDate, endDate))
             );
             Future<List<Map<String, Object>>> cmeFuture = executor.submit(() ->
-                    resilienceExecutor.runNasaRateLimitedWithRetry(
-                            () -> nasaDonkiClient.getCoronalMassEjections(startDate, endDate)
-                    )
+                    fetchStreamSafely(() -> nasaDonkiClient.getCoronalMassEjections(startDate, endDate))
             );
             Future<List<Map<String, Object>>> gstFuture = executor.submit(() ->
-                    resilienceExecutor.runNasaRateLimitedWithRetry(
-                            () -> nasaDonkiClient.getGeomagneticStorms(startDate, endDate)
-                    )
+                    fetchStreamSafely(() -> nasaDonkiClient.getGeomagneticStorms(startDate, endDate))
             );
 
             Map<String, Object> aggregated = new LinkedHashMap<>();
@@ -117,6 +112,17 @@ public class DonkiService {
             aggregated.put("cme", awaitResult(cmeFuture));
             aggregated.put("gst", awaitResult(gstFuture));
             return aggregated;
+        }
+    }
+
+    private List<Map<String, Object>> fetchStreamSafely(
+            java.util.function.Supplier<List<Map<String, Object>>> streamCall
+    ) {
+        try {
+            List<Map<String, Object>> result = resilienceExecutor.runNasaRateLimitedWithRetry(streamCall);
+            return result != null ? result : List.of();
+        } catch (HttpClientErrorException.NotFound ex) {
+            return List.of();
         }
     }
 
