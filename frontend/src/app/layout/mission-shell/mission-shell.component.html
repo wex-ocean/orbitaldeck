@@ -1,0 +1,142 @@
+<div class="shell-layout">
+  <aside class="orbital-rail hud-panel" [class.is-open]="mobileNavOpen()">
+    <div class="rail-header">
+      <a class="mission-crest" routerLink="/asteroids" (click)="closeMobileNav()">
+        <svg viewBox="0 0 40 40" class="crest-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="odCrestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#0B3D91" />
+              <stop offset="100%" stop-color="#5B21B6" />
+            </linearGradient>
+          </defs>
+          <circle cx="20" cy="20" r="18" fill="url(#odCrestGrad)" stroke="#38BDF8" stroke-width="1.5" />
+          <ellipse cx="20" cy="20" rx="14" ry="6" transform="rotate(-24 20 20)" fill="none" stroke="#38BDF8" stroke-width="1.4" />
+          <circle cx="20" cy="20" r="3.5" fill="#F8FAFC" />
+          <circle cx="31" cy="14" r="2.2" fill="#FC3D21" />
+        </svg>
+        <div>
+          <span class="crest-title font-display">OrbitalDeck</span>
+          <span class="crest-sub mono-metric">MISSION OBSERVATORY</span>
+        </div>
+      </a>
+    </div>
+
+    <nav class="rail-nav" aria-label="Mission subsystems">
+      <span class="rail-section-label">TELEMETRY CHANNELS</span>
+      @for (item of navItems; track item.path) {
+        <a
+          class="rail-link"
+          [routerLink]="item.path"
+          routerLinkActive="is-active"
+          (click)="closeMobileNav()"
+        >
+          <span class="rail-indicator" aria-hidden="true"></span>
+          <div class="rail-link-text">
+            <span class="rail-link-title">{{ item.label }}</span>
+            <span class="rail-link-sub">{{ item.subsystem }}</span>
+          </div>
+          <span class="rail-code mono-metric">{{ item.badge }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="rail-footer">
+      <div class="telemetry-card">
+        <span class="rail-section-label">DOWNLINK</span>
+        <div class="downlink-row">
+          <span class="mono-metric">API v1 / SAME-ORIGIN</span>
+          <span class="telemetry-badge telemetry-badge--nasa">NOMINAL</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  @if (mobileNavOpen()) {
+    <div class="rail-backdrop" (click)="closeMobileNav()"></div>
+  }
+
+  <div class="shell-main">
+    <header class="hud-topbar hud-panel">
+      <div class="topbar-left">
+        <button
+          type="button"
+          class="od-btn mobile-menu-btn"
+          aria-label="Toggle navigation rail"
+          (click)="toggleMobileNav()"
+        >
+          ☰
+        </button>
+        <div class="utc-readout">
+          <span class="readout-label">MISSION CLOCK</span>
+          <span class="mono-metric utc-value">{{ utcClock() }}</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        @if (telemetryStatus.isStale()) {
+          <span class="telemetry-badge telemetry-badge--stale">
+            <span class="status-dot"></span>
+            STALE SNAPSHOT
+          </span>
+        } @else {
+          <span class="telemetry-badge telemetry-badge--live">
+            <span class="status-dot"></span>
+            TELEMETRY: LIVE
+          </span>
+        }
+
+        <button
+          type="button"
+          class="od-btn"
+          [class.od-btn--primary]="!authStore.isAuthenticated()"
+          (click)="authStore.openAuthModal()"
+        >
+          @if (authStore.isAuthenticated() && authStore.user(); as operator) {
+            <span class="status-dot" style="color: var(--od-accent-cyan)"></span>
+            <span>{{ operator.displayName }}</span>
+          } @else {
+            <span>Operator Sign-In</span>
+          }
+        </button>
+      </div>
+    </header>
+
+    <main class="viewport">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (telemetryStatus.toasts().length > 0) {
+  <section class="toast-stack" aria-live="polite" aria-label="Telemetry notifications">
+    @for (toast of telemetryStatus.toasts(); track toast.id) {
+      <article
+        class="hud-panel hud-panel--elevated toast-item"
+        [class.is-warning]="toast.severity === 'warning'"
+        [class.is-error]="toast.severity === 'error'"
+      >
+        <div class="toast-content">
+          <div class="toast-header">
+            <strong class="font-display">{{ toast.title }}</strong>
+            @if (toast.retryAfter) {
+              <span class="telemetry-badge telemetry-badge--stale">
+                Retry-After: {{ toast.retryAfter }}s
+              </span>
+            }
+          </div>
+          <p>{{ toast.message }}</p>
+        </div>
+        <button
+          type="button"
+          class="toast-dismiss"
+          aria-label="Dismiss notification"
+          (click)="telemetryStatus.dismissToast(toast.id)"
+        >
+          ✕
+        </button>
+      </article>
+    }
+  </section>
+}
+
+<app-auth-modal />
