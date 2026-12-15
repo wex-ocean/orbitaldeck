@@ -1,15 +1,15 @@
 .imagery-page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.15rem;
 }
 
 .apod-section,
 .epic-section {
-  padding: 1.25rem;
+  padding: 1.2rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.05rem;
 }
 
 .section-header {
@@ -20,13 +20,15 @@
   flex-wrap: wrap;
 
   h1 {
-    margin-top: 0.5rem;
-    font-size: 1.6rem;
+    margin-top: 0.45rem;
+    font-size: 1.55rem;
+    color: var(--text-primary);
   }
 
   h2 {
-    margin-top: 0.5rem;
-    font-size: 1.35rem;
+    margin-top: 0.45rem;
+    font-size: 1.3rem;
+    color: var(--text-primary);
   }
 }
 
@@ -35,6 +37,17 @@
   align-items: flex-end;
   gap: 0.65rem;
   flex-wrap: wrap;
+
+  .od-btn--primary {
+    background: #2563eb;
+    border-color: rgba(147, 197, 253, 0.38);
+    box-shadow: none;
+
+    &:hover:not(:disabled) {
+      background: #1d4ed8;
+      filter: none;
+    }
+  }
 }
 
 .date-field {
@@ -43,8 +56,9 @@
   gap: 0.35rem;
 
   span {
-    font-size: 0.75rem;
-    color: var(--od-text-secondary);
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--text-secondary);
   }
 }
 
@@ -58,8 +72,8 @@
 .media-frame {
   border-radius: var(--od-radius-md);
   overflow: hidden;
-  border: 1px solid var(--od-border-hud);
-  background: rgba(7, 9, 19, 0.85);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-input);
 }
 
 .apod-image {
@@ -81,7 +95,8 @@
   gap: 0.85rem;
 
   h2 {
-    font-size: 1.35rem;
+    font-size: 1.32rem;
+    color: var(--text-primary);
   }
 }
 
@@ -93,9 +108,9 @@
 
 .apod-explanation {
   margin: 0;
-  color: var(--od-text-secondary);
+  color: var(--text-secondary);
   line-height: 1.65;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .archival-banner {
@@ -103,15 +118,16 @@
   align-items: center;
   gap: 0.85rem;
   flex-wrap: wrap;
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 1rem;
   border-radius: var(--od-radius-sm);
-  background: linear-gradient(135deg, rgba(11, 61, 145, 0.45), rgba(91, 33, 182, 0.4));
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: #0d0e1f;
+  border: 1px solid var(--border-violet);
+  box-shadow: inset 2px 0 0 var(--accent-indigo);
 
   p {
     margin: 0;
-    font-size: 0.88rem;
-    color: #e0f2fe;
+    font-size: 0.86rem;
+    color: #e2e8f0;
   }
 }
 
@@ -125,13 +141,24 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: var(--bg-input);
+  border-color: var(--border-subtle);
+  box-shadow: var(--od-shadow-hud);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+
+  &:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-elevated);
+  }
 }
 
 .epic-thumb {
   width: 100%;
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  background: #070913;
+  background: var(--bg-canvas);
 }
 
 .epic-meta {
@@ -142,9 +169,9 @@
 
   p {
     margin: 0;
-    font-size: 0.82rem;
-    color: var(--od-text-secondary);
-    line-height: 1.4;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
   }
 }
 
@@ -156,22 +183,22 @@
 }
 
 .epic-id {
-  color: var(--od-accent-cyan);
+  color: var(--accent-cyan);
 }
 
 .epic-date {
-  color: var(--od-text-muted);
+  color: var(--text-muted);
 }
 
 .loading-text {
-  color: var(--od-accent-cyan);
-  font-size: 0.88rem;
+  color: var(--accent-cyan);
+  font-size: 0.85rem;
 }
 
 .empty-state {
   padding: 2rem 1rem;
   text-align: center;
-  color: var(--od-text-secondary);
+  color: var(--text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;

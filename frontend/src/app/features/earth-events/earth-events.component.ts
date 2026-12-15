@@ -238,9 +238,9 @@ export class EarthEventsComponent {
 function colorForCategory(categoryId: string): string {
   switch (categoryId) {
     case 'wildfires':
-      return '#FC3D21';
+      return '#F43F5E';
     case 'severeStorms':
-      return '#38BDF8';
+      return '#3B82F6';
     case 'volcanoes':
       return '#F59E0B';
     default:
@@ -252,12 +252,12 @@ function buildPopupHtml(feature: EonetFeatureDto): string {
   const props = feature.properties;
   const cat = props.categories[0]?.title ?? 'Earth Event';
   return `
-    <div style="min-width:190px;font-family:Inter,sans-serif;">
+    <div style="min-width:190px;font-family:Inter,sans-serif;color:#F8FAFC;">
       <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#38BDF8;">
         ${escapeHtml(cat)} · ${escapeHtml(props.status || 'open')}
       </div>
-      <div style="font-weight:600;margin-top:4px;">${escapeHtml(props.title)}</div>
-      <div style="font-size:11px;color:#94A3B8;margin-top:4px;">
+      <div style="font-weight:600;margin-top:4px;color:#F8FAFC;">${escapeHtml(props.title)}</div>
+      <div style="font-size:11px;color:#94A3B8;margin-top:4px;font-family:JetBrains Mono,monospace;">
         ID: ${escapeHtml(props.id)}
       </div>
     </div>

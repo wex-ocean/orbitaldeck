@@ -6,7 +6,7 @@
 
 .header-panel,
 .list-panel {
-  padding: 1.25rem;
+  padding: 1.15rem 1.25rem;
 }
 
 .header-row,
@@ -18,19 +18,21 @@
   flex-wrap: wrap;
 
   h1 {
-    margin-top: 0.5rem;
-    font-size: 1.6rem;
+    margin-top: 0.45rem;
+    font-size: 1.55rem;
+    color: var(--text-primary);
   }
 
   h2 {
-    margin-top: 0.45rem;
-    font-size: 1.15rem;
+    margin-top: 0.42rem;
+    font-size: 1.12rem;
+    color: var(--text-primary);
   }
 
   p {
     margin: 0.35rem 0 0;
-    color: var(--od-text-secondary);
-    font-size: 0.88rem;
+    color: var(--text-secondary);
+    font-size: 0.86rem;
   }
 }
 
@@ -50,7 +52,7 @@
 .item-stack {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.65rem;
 }
 
 .watchlist-card {
@@ -60,9 +62,17 @@
   gap: 0.85rem;
   padding: 0.85rem 1rem;
   border-radius: var(--od-radius-sm);
-  background: rgba(7, 9, 19, 0.7);
-  border: 1px solid var(--od-border-hud);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
   flex-wrap: wrap;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+
+  &:hover {
+    background: #121224;
+    border-color: var(--border-hover);
+  }
 }
 
 .card-main {
@@ -78,6 +88,10 @@
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
+
+  strong {
+    color: var(--text-primary);
+  }
 }
 
 .card-meta {
@@ -85,18 +99,18 @@
   gap: 0.75rem;
   flex-wrap: wrap;
   font-size: 0.74rem;
-  color: var(--od-text-muted);
+  color: var(--text-secondary);
 }
 
 .loading-text {
-  color: var(--od-accent-cyan);
+  color: var(--accent-cyan);
   font-size: 0.85rem;
 }
 
 .empty-state {
   padding: 2rem 1rem;
   text-align: center;
-  color: var(--od-text-secondary);
+  color: var(--text-secondary);
   display: flex;
   flex-direction: column;
   align-items: center;

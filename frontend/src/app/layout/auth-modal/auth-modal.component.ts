@@ -158,8 +158,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       display: grid;
       place-items: center;
       padding: 1.25rem;
-      background: rgba(4, 6, 15, 0.78);
-      backdrop-filter: blur(6px);
+      background: rgba(4, 4, 10, 0.82);
     }
 
     .modal-card {
@@ -167,7 +166,9 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       padding: 1.5rem;
       display: flex;
       flex-direction: column;
-      gap: 1.2rem;
+      gap: 1.15rem;
+      background: var(--bg-elevated);
+      border-color: var(--border-violet);
     }
 
     .modal-header {
@@ -178,8 +179,9 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
     }
 
     .modal-title {
-      margin-top: 0.55rem;
-      font-size: 1.35rem;
+      margin-top: 0.5rem;
+      font-size: 1.32rem;
+      color: var(--text-primary);
     }
 
     .close-btn {
@@ -189,24 +191,34 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
     .mode-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 0.45rem;
+      gap: 0.35rem;
       padding: 0.25rem;
       border-radius: var(--od-radius-sm);
-      background: rgba(7, 9, 19, 0.75);
-      border: 1px solid var(--od-border-hud);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
 
       button {
         padding: 0.5rem;
-        border: none;
+        border: 1px solid transparent;
         border-radius: 4px;
         background: transparent;
-        color: var(--od-text-muted);
+        color: var(--text-secondary);
         font-weight: 600;
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         cursor: pointer;
+        transition:
+          background-color 150ms ease,
+          color 150ms ease,
+          border-color 150ms ease;
+
+        &:hover:not(.is-active) {
+          color: var(--text-primary);
+          background: rgba(255, 255, 255, 0.03);
+        }
 
         &.is-active {
-          background: linear-gradient(135deg, var(--od-theme-primary), var(--od-theme-secondary));
+          background: #2563eb;
+          border-color: rgba(147, 197, 253, 0.32);
           color: #ffffff;
         }
       }
@@ -222,12 +234,12 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
     .field {
       display: flex;
       flex-direction: column;
-      gap: 0.4rem;
+      gap: 0.38rem;
 
       span {
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 500;
-        color: var(--od-text-secondary);
+        color: var(--text-secondary);
       }
     }
 
@@ -237,25 +249,26 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       gap: 1rem;
       padding: 0.65rem 0.8rem;
       border-radius: var(--od-radius-sm);
-      background: rgba(7, 9, 19, 0.7);
-      border: 1px solid var(--od-border-hud);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
       font-size: 0.82rem;
+      color: var(--text-primary);
     }
 
     .profile-label {
-      color: var(--od-text-muted);
+      color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
     }
 
     .form-error {
       margin: 0;
       padding: 0.65rem 0.8rem;
       border-radius: var(--od-radius-sm);
-      border: 1px solid rgba(252, 61, 33, 0.5);
-      background: rgba(252, 61, 33, 0.12);
-      color: #fecaca;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      background: var(--status-hazard-tint);
+      color: #fda4af;
       font-size: 0.82rem;
     }
 
