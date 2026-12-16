@@ -246,7 +246,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       background: rgba(2, 2, 7, 0.86);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      animation: odBackdropIn 220ms var(--ease-smooth);
+      animation: odBackdropIn 320ms var(--ease-smooth);
     }
 
     .modal-card {
@@ -261,7 +261,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       box-shadow:
         0 24px 64px rgba(0, 0, 0, 0.75),
         inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      animation: odModalIn 280ms var(--ease-smooth);
+      animation: odModalIn 380ms var(--ease-smooth);
     }
 
     .modal-header {
@@ -335,9 +335,9 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
         font-size: 0.84rem;
         cursor: pointer;
         transition:
-          background-color 220ms var(--ease-smooth),
-          color 220ms var(--ease-smooth),
-          border-color 220ms var(--ease-smooth);
+          background-color 340ms var(--ease-smooth),
+          color 340ms var(--ease-smooth),
+          border-color 340ms var(--ease-smooth);
 
         &:hover:not(.is-active) {
           color: #f8fafc;

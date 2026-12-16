@@ -94,14 +94,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.32rem;
-  background: var(--bg-surface);
+  background: rgba(11, 11, 21, 0.84);
   border-top: 2px solid #3b82f6;
   transition:
-    border-color 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 
   &:hover {
-    background: #0e0e1b;
+    background: rgba(14, 14, 27, 0.92);
     border-left-color: rgba(99, 102, 241, 0.42);
     border-right-color: rgba(99, 102, 241, 0.42);
     border-bottom-color: rgba(99, 102, 241, 0.42);
@@ -241,8 +241,8 @@
   tbody tr {
     cursor: pointer;
     transition:
-      background-color 220ms var(--ease-smooth),
-      box-shadow 220ms var(--ease-smooth);
+      background-color 340ms var(--ease-smooth),
+      box-shadow 340ms var(--ease-smooth);
 
     &:hover {
       background: rgba(56, 189, 248, 0.06);
@@ -276,10 +276,10 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 220ms var(--ease-smooth),
-    border-color 220ms var(--ease-smooth),
-    color 220ms var(--ease-smooth),
-    transform 220ms var(--ease-smooth);
+    background-color 340ms var(--ease-smooth),
+    border-color 340ms var(--ease-smooth),
+    color 340ms var(--ease-smooth),
+    transform 340ms var(--ease-smooth);
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -341,7 +341,7 @@
   top: 1rem;
   background: var(--bg-elevated);
   border-color: var(--border-accent);
-  animation: odDrawerIn 300ms var(--ease-smooth);
+  animation: odDrawerIn 420ms var(--ease-smooth);
 
   h3 {
     margin-top: 0.45rem;
@@ -444,7 +444,7 @@
   background: rgba(2, 2, 7, 0.86);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  animation: odBackdropIn 220ms var(--ease-smooth);
+  animation: odBackdropIn 320ms var(--ease-smooth);
 }
 
 .watchlist-modal {
@@ -459,7 +459,7 @@
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  animation: odModalIn 280ms var(--ease-smooth);
+  animation: odModalIn 380ms var(--ease-smooth);
 
   h3 {
     margin-top: 0.45rem;

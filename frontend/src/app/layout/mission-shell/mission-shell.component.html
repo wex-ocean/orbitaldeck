@@ -1,3 +1,44 @@
+<div class="solar-backdrop" aria-hidden="true">
+  <div class="solar-system">
+    <div class="solar-core"></div>
+
+    <div class="solar-orbit solar-orbit--1">
+      <span class="solar-planet solar-planet--1"></span>
+    </div>
+    <div class="solar-orbit solar-orbit--2">
+      <span class="solar-planet solar-planet--2"></span>
+    </div>
+    <div class="solar-orbit solar-orbit--3">
+      <span class="solar-planet solar-planet--3"></span>
+    </div>
+    <div class="solar-belt"></div>
+    <div class="solar-orbit solar-orbit--4">
+      <span class="solar-planet solar-planet--4"></span>
+    </div>
+    <div class="solar-orbit solar-orbit--5">
+      <span class="solar-planet solar-planet--5"></span>
+    </div>
+  </div>
+
+  @for (p of cosmicParticles; track p.id) {
+    <span
+      class="cosmic-particle"
+      [class.cosmic-particle--blue]="p.variant === 'blue'"
+      [class.cosmic-particle--purple]="p.variant === 'purple'"
+      [style.left.%]="p.left"
+      [style.top.%]="p.top"
+      [style.width.px]="p.size"
+      [style.height.px]="p.size"
+      [style.animation-duration.s]="p.durationSec"
+      [style.animation-delay.s]="p.delaySec"
+      [style.--p-color]="p.color"
+      [style.--peak-opacity]="p.peakOpacity"
+      [style.--drift-x.px]="p.driftX"
+      [style.--drift-y.px]="p.driftY"
+    ></span>
+  }
+</div>
+
 <div class="shell-layout">
   <aside class="orbital-rail hud-panel" [class.is-open]="mobileNavOpen()">
     <div class="rail-header">

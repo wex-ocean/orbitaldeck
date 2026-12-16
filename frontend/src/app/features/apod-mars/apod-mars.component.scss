@@ -148,8 +148,8 @@
   border-color: var(--border-subtle);
   box-shadow: var(--od-shadow-hud);
   transition:
-    border-color 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 
   &:hover {
     border-color: rgba(99, 102, 241, 0.45);

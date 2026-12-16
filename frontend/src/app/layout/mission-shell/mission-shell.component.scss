@@ -1,4 +1,6 @@
 .shell-layout {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 276px minmax(0, 1fr);
   min-height: 100vh;
@@ -14,7 +16,7 @@
   position: sticky;
   top: 1rem;
   height: calc(100vh - 2rem);
-  background: var(--bg-sidebar);
+  background: rgba(7, 7, 16, 0.88);
   border-color: var(--border-subtle);
 }
 
@@ -107,8 +109,8 @@
   box-shadow: inset 2px 0 0 #38bdf8;
   pointer-events: none;
   transition:
-    transform 260ms var(--ease-smooth),
-    height 260ms var(--ease-smooth);
+    transform 440ms var(--ease-smooth),
+    height 440ms var(--ease-smooth);
 }
 
 .rail-link {
@@ -123,8 +125,8 @@
   border: 1px solid transparent;
   background: transparent;
   transition:
-    background-color 220ms var(--ease-smooth),
-    border-color 220ms var(--ease-smooth);
+    background-color 340ms var(--ease-smooth),
+    border-color 340ms var(--ease-smooth);
 
   &:hover:not(.is-active) {
     background: rgba(18, 18, 34, 0.8);
@@ -161,7 +163,7 @@
   height: 6px;
   border-radius: 9999px;
   background: rgba(148, 163, 184, 0.42);
-  transition: background-color 260ms var(--ease-smooth);
+  transition: background-color 340ms var(--ease-smooth);
 }
 
 .rail-link-text {
@@ -174,13 +176,13 @@
   font-size: 0.88rem;
   font-weight: 600;
   color: #cbd5e1;
-  transition: color 220ms var(--ease-smooth);
+  transition: color 340ms var(--ease-smooth);
 }
 
 .rail-link-sub {
   font-size: 0.74rem;
   color: #94a3b8;
-  transition: color 220ms var(--ease-smooth);
+  transition: color 340ms var(--ease-smooth);
 }
 
 .rail-code {
@@ -191,9 +193,9 @@
   border: 1px solid rgba(148, 163, 184, 0.22);
   color: #cbd5e1;
   transition:
-    color 220ms var(--ease-smooth),
-    border-color 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    color 340ms var(--ease-smooth),
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 }
 
 .rail-footer {
@@ -236,7 +238,7 @@
   gap: 1rem;
   padding: 0.72rem 1.15rem;
   flex-wrap: wrap;
-  background: var(--bg-sidebar);
+  background: rgba(7, 7, 16, 0.88);
   border-color: var(--border-subtle);
 
   &::after {
@@ -294,7 +296,7 @@
 }
 
 .route-stage {
-  animation: odRouteEnter 280ms var(--ease-smooth);
+  animation: odRouteEnter 520ms var(--ease-smooth);
   will-change: opacity, transform;
 }
 
@@ -322,7 +324,7 @@
   background: var(--bg-elevated);
   border-color: var(--border-subtle);
   border-left: 3px solid var(--accent-sky);
-  animation: odModalIn 260ms var(--ease-smooth);
+  animation: odModalIn 380ms var(--ease-smooth);
 
   &.is-warning {
     border-left-color: var(--status-warning);
@@ -362,7 +364,7 @@
   cursor: pointer;
   padding: 0.15rem 0.35rem;
   font-size: 0.9rem;
-  transition: color 220ms var(--ease-smooth);
+  transition: color 340ms var(--ease-smooth);
 
   &:hover {
     color: #f8fafc;
@@ -419,7 +421,7 @@
     height: auto;
     z-index: 1100;
     transform: translateX(-115%);
-    transition: transform 280ms var(--ease-smooth);
+    transition: transform 420ms var(--ease-smooth);
 
     &.is-open {
       transform: translateX(0);
@@ -432,6 +434,6 @@
     inset: 0;
     z-index: 1050;
     background: rgba(2, 2, 7, 0.82);
-    animation: odBackdropIn 220ms var(--ease-smooth);
+    animation: odBackdropIn 320ms var(--ease-smooth);
   }
 }

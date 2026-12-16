@@ -37,7 +37,7 @@
   --status-nominal-tint: rgba(16, 185, 129, 0.12);
 
   /* Motion */
-  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Legacy --od-* Compatibility Aliases */
   --od-bg-canvas: var(--bg-canvas);
@@ -95,11 +95,9 @@ body {
 }
 
 body {
-  background-image: radial-gradient(
-    circle at 88% 8%,
-    rgba(79, 70, 229, 0.09),
-    transparent 42%
-  );
+  background-image: radial-gradient(circle at 88% 8%,
+      rgba(79, 70, 229, 0.09),
+      transparent 42%);
   background-attachment: fixed;
 }
 
@@ -128,17 +126,18 @@ textarea {
   font-family: inherit;
 }
 
-/* Sharp Obsidian Surfaces */
+/* Sharp Translucent Obsidian Surfaces */
 .hud-panel {
-  background: #0b0b15;
+  background: rgba(11, 11, 21, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.14);
   border-radius: 8px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 1px 2px rgba(0, 0, 0, 0.45);
   transition:
-    border-color 220ms var(--ease-smooth),
-    box-shadow 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    box-shadow 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 }
 
 .hud-panel--elevated {
@@ -208,6 +207,10 @@ textarea {
   background: #0d0d1a;
   color: #94a3b8;
   white-space: nowrap;
+  transition:
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth),
+    color 340ms var(--ease-smooth);
 }
 
 .telemetry-badge--live {
@@ -269,11 +272,11 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 220ms var(--ease-smooth),
-    border-color 220ms var(--ease-smooth),
-    color 220ms var(--ease-smooth),
-    filter 220ms var(--ease-smooth),
-    transform 220ms var(--ease-smooth);
+    background-color 340ms var(--ease-smooth),
+    border-color 340ms var(--ease-smooth),
+    color 340ms var(--ease-smooth),
+    filter 340ms var(--ease-smooth),
+    transform 340ms var(--ease-smooth);
 
   &:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -348,9 +351,9 @@ textarea {
   outline: none;
   color-scheme: dark;
   transition:
-    border-color 220ms var(--ease-smooth),
-    box-shadow 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    box-shadow 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 
   &::placeholder {
     color: #94a3b8;
@@ -444,8 +447,9 @@ textarea {
 @keyframes odRouteEnter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -457,7 +461,6 @@ textarea {
     opacity: 0;
     transform: translateX(14px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
@@ -469,7 +472,6 @@ textarea {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
-
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -480,15 +482,234 @@ textarea {
   from {
     opacity: 0;
   }
-
   to {
     opacity: 1;
+  }
+}
+
+/* Full-Viewport Animated Solar System & Cosmic Particle Backdrop */
+.solar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.solar-system {
+  position: absolute;
+  left: 56%;
+  top: 48%;
+  width: 0;
+  height: 0;
+  transform: translate(-50%, -50%);
+}
+
+.solar-core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #e0f2fe 0%, #38bdf8 28%, #2563eb 62%, #4f46e5 100%);
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.48),
+    0 0 42px rgba(79, 70, 229, 0.28);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 96px;
+    height: 96px;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+      circle,
+      rgba(56, 189, 248, 0.14) 0%,
+      rgba(79, 70, 229, 0.06) 45%,
+      transparent 72%
+    );
+  }
+}
+
+.solar-orbit,
+.solar-belt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+.solar-orbit--1 {
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgba(99, 102, 241, 0.16);
+  animation: odSolarSpin 34s linear -8s infinite;
+}
+
+.solar-orbit--2 {
+  width: 420px;
+  height: 420px;
+  border: 1px solid rgba(99, 102, 241, 0.14);
+  animation: odSolarSpin 54s linear -21s infinite;
+}
+
+.solar-orbit--3 {
+  width: 620px;
+  height: 620px;
+  border: 1px solid rgba(112, 82, 240, 0.13);
+  animation: odSolarSpin 82s linear -45s infinite;
+}
+
+.solar-belt {
+  width: 750px;
+  height: 750px;
+  border: 1px dashed rgba(99, 102, 241, 0.13);
+  animation: odSolarSpin 220s linear -90s infinite;
+}
+
+.solar-orbit--4 {
+  width: 890px;
+  height: 890px;
+  border: 1px solid rgba(124, 58, 237, 0.12);
+  animation: odSolarSpin 115s linear -68s infinite;
+}
+
+.solar-orbit--5 {
+  width: 1150px;
+  height: 1150px;
+  border: 1px solid rgba(124, 58, 237, 0.11);
+  animation: odSolarSpin 155s linear -102s infinite;
+}
+
+.solar-planet {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+}
+
+.solar-planet--1 {
+  width: 4px;
+  height: 4px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+}
+
+.solar-planet--2 {
+  width: 5px;
+  height: 5px;
+  background: #6366f1;
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.65);
+}
+
+.solar-planet--3 {
+  width: 7px;
+  height: 7px;
+  background: #8b5cf6;
+  box-shadow: 0 0 9px rgba(139, 92, 246, 0.55);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 5px;
+    border-radius: 9999px;
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    transform: translate(-50%, -50%) rotate(-26deg);
+  }
+}
+
+.solar-planet--4 {
+  width: 4.5px;
+  height: 4.5px;
+  background: #60a5fa;
+  box-shadow: 0 0 7px rgba(96, 165, 250, 0.75);
+}
+
+.solar-planet--5 {
+  width: 3.5px;
+  height: 3.5px;
+  background: #7c3aed;
+  opacity: 0.7;
+  box-shadow: 0 0 6px rgba(124, 58, 237, 0.5);
+}
+
+.cosmic-particle {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: cosmicParticleLifecycle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.cosmic-particle--blue {
+  background: var(--p-color, #38bdf8);
+  box-shadow:
+    0 0 6px rgba(56, 189, 248, 0.9),
+    0 0 12px rgba(37, 99, 235, 0.5);
+}
+
+.cosmic-particle--purple {
+  background: var(--p-color, #7c3aed);
+  box-shadow: 0 0 5px rgba(124, 58, 237, 0.45);
+}
+
+@keyframes odSolarSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes cosmicParticleLifecycle {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.6);
+  }
+  28% {
+    opacity: var(--peak-opacity, 0.8);
+    transform: translate3d(calc(var(--drift-x, 8px) * 0.38), calc(var(--drift-y, -6px) * 0.38), 0)
+      scale(1);
+  }
+  68% {
+    opacity: var(--peak-opacity, 0.8);
+    transform: translate3d(var(--drift-x, 8px), var(--drift-y, -6px), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--drift-x, 8px) * 1.15), calc(var(--drift-y, -6px) * 1.15), 0)
+      scale(0.6);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .solar-orbit,
+  .solar-belt,
+  .cosmic-particle {
+    animation: none !important;
+  }
+
+  .cosmic-particle {
+    opacity: calc(var(--peak-opacity, 0.5) * 0.55);
+    transform: none;
   }
 
   *,

@@ -82,14 +82,14 @@
   display: flex;
   flex-direction: column;
   gap: 0.32rem;
-  background: var(--bg-surface);
+  background: rgba(11, 11, 21, 0.84);
   border-top: 2px solid #7c3aed;
   transition:
-    border-color 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 
   &:hover {
-    background: #0e0e1b;
+    background: rgba(14, 14, 27, 0.92);
     border-left-color: rgba(99, 102, 241, 0.42);
     border-right-color: rgba(99, 102, 241, 0.42);
     border-bottom-color: rgba(99, 102, 241, 0.42);
@@ -142,8 +142,8 @@
   flex-direction: column;
   gap: 0.75rem;
   transition:
-    border-color 220ms var(--ease-smooth),
-    background-color 220ms var(--ease-smooth);
+    border-color 340ms var(--ease-smooth),
+    background-color 340ms var(--ease-smooth);
 
   &:hover {
     background: #10101e;
