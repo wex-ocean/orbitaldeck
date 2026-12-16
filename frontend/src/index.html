@@ -13,8 +13,190 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    #od-boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      background: #04040a;
+      transition:
+        opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+        transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #od-boot-splash.is-ready {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    .od-boot-emblem {
+      width: 92px;
+      height: 92px;
+      border-radius: 9999px;
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 0 36px rgba(56, 189, 248, 0.16),
+        0 0 64px rgba(124, 58, 237, 0.14);
+    }
+
+    .od-boot-svg {
+      width: 92px;
+      height: 92px;
+      display: block;
+      overflow: visible;
+    }
+
+    .od-boot-rotor {
+      transform-box: view-box;
+      transform-origin: 32px 32px;
+      will-change: transform;
+    }
+
+    .od-boot-rotor--cyan {
+      animation: odBootCw 3.6s linear infinite;
+    }
+
+    .od-boot-rotor--violet {
+      animation: odBootCcw 5.4s linear infinite;
+    }
+
+    .od-boot-core {
+      transform-box: view-box;
+      transform-origin: 32px 32px;
+      animation: odBootPulse 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes odBootCw {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes odBootCcw {
+      from {
+        transform: rotate(360deg);
+      }
+      to {
+        transform: rotate(0deg);
+      }
+    }
+
+    @keyframes odBootPulse {
+      from {
+        transform: scale(0.95);
+        opacity: 0.9;
+      }
+      to {
+        transform: scale(1.06);
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .od-boot-rotor,
+      .od-boot-core {
+        animation: none;
+      }
+    }
+  </style>
 </head>
 <body>
+  <div id="od-boot-splash" aria-hidden="true">
+    <div class="od-boot-emblem">
+      <svg viewBox="0 0 64 64" class="od-boot-svg">
+        <defs>
+          <radialGradient id="bootCoreBg" cx="40%" cy="34%" r="68%">
+            <stop offset="0%" stop-color="#2E1065" />
+            <stop offset="58%" stop-color="#13092B" />
+            <stop offset="100%" stop-color="#05050D" />
+          </radialGradient>
+          <linearGradient id="bootRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38BDF8" />
+            <stop offset="52%" stop-color="#6366F1" />
+            <stop offset="100%" stop-color="#7C3AED" />
+          </linearGradient>
+          <radialGradient id="bootPlanetGrad" cx="38%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#38BDF8" />
+            <stop offset="56%" stop-color="#2563EB" />
+            <stop offset="100%" stop-color="#5B21B6" />
+          </radialGradient>
+          <radialGradient id="bootGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#E0F2FE" />
+            <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="bootVioletGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#F3E8FF" />
+            <stop offset="50%" stop-color="#C084FC" stop-opacity="0.65" />
+            <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <circle
+          cx="32"
+          cy="32"
+          r="29.5"
+          fill="url(#bootCoreBg)"
+          stroke="url(#bootRingGrad)"
+          stroke-width="1.5"
+        />
+        <circle
+          cx="32"
+          cy="32"
+          r="25"
+          fill="none"
+          stroke="rgba(99, 102, 241, 0.25)"
+          stroke-width="0.75"
+        />
+        <circle
+          cx="32"
+          cy="32"
+          r="20"
+          fill="none"
+          stroke="rgba(56, 189, 248, 0.48)"
+          stroke-width="1"
+        />
+        <circle
+          cx="32"
+          cy="32"
+          r="13.5"
+          fill="none"
+          stroke="rgba(139, 92, 246, 0.52)"
+          stroke-width="1"
+          stroke-dasharray="2.5 2.5"
+        />
+
+        <circle
+          cx="32"
+          cy="32"
+          r="6.5"
+          class="od-boot-core"
+          fill="url(#bootPlanetGrad)"
+          stroke="#7DD3FC"
+          stroke-width="1"
+        />
+
+        <g class="od-boot-rotor od-boot-rotor--cyan">
+          <circle cx="52" cy="32" r="5.2" fill="url(#bootGlow)" />
+          <circle cx="52" cy="32" r="2.5" fill="#38BDF8" />
+        </g>
+
+        <g class="od-boot-rotor od-boot-rotor--violet">
+          <circle cx="18.5" cy="32" r="4" fill="url(#bootVioletGlow)" />
+          <circle cx="18.5" cy="32" r="2" fill="#A855F7" />
+          <circle cx="18.5" cy="32" r="0.9" fill="#C084FC" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
   <app-root></app-root>
 </body>
 </html>
