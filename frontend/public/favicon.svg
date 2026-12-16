@@ -1,11 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <radialGradient id="favPurpleBg" cx="38%" cy="34%" r="68%">
-      <stop offset="0%" stop-color="#4C1D95" />
-      <stop offset="100%" stop-color="#1E0B3B" />
+    <radialGradient id="odFavBg" cx="38%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#1E0B3B" />
+      <stop offset="100%" stop-color="#09051A" />
     </radialGradient>
-    <radialGradient id="favBlueCore" cx="38%" cy="35%" r="65%">
+    <linearGradient id="odFavBorder" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <radialGradient id="odFavCore" cx="38%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#7DD3FC" />
+      <stop offset="45%" stop-color="#38BDF8" />
       <stop offset="100%" stop-color="#2563EB" />
     </radialGradient>
   </defs>
@@ -14,32 +19,12 @@
     cx="32"
     cy="32"
     r="30"
-    fill="url(#favPurpleBg)"
-    stroke="rgba(56, 189, 248, 0.45)"
-    stroke-width="1.5"
+    fill="url(#odFavBg)"
+    stroke="url(#odFavBorder)"
+    stroke-width="3"
   />
-
-  <ellipse
-    cx="32"
-    cy="32"
-    rx="23"
-    ry="9.5"
-    transform="rotate(-28 32 32)"
-    stroke="#38BDF8"
-    stroke-width="2.6"
-  />
-  <ellipse
-    cx="32"
-    cy="32"
-    rx="23"
-    ry="9.5"
-    transform="rotate(28 32 32)"
-    stroke="#2563EB"
-    stroke-width="2.6"
-  />
-
-  <circle cx="32" cy="32" r="7.5" fill="url(#favBlueCore)" />
-
-  <circle cx="51" cy="22" r="4.2" fill="#38BDF8" />
-  <circle cx="51" cy="22" r="1.8" fill="#E0F2FE" />
+  <circle cx="32" cy="32" r="19" stroke="#38BDF8" stroke-width="2.5" stroke-opacity="0.85" />
+  <circle cx="32" cy="32" r="7.5" fill="url(#odFavCore)" />
+  <circle cx="45.4" cy="18.6" r="3.5" fill="#7DD3FC" />
+  <circle cx="45.4" cy="18.6" r="1.4" fill="#E0F2FE" />
 </svg>

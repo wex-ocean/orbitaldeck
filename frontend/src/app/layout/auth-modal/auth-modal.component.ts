@@ -21,87 +21,83 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
         >
           <header class="modal-header">
             <div class="modal-brand-row">
-              <svg viewBox="0 0 48 48" class="modal-crest-svg" aria-hidden="true">
+              <svg viewBox="0 0 64 64" class="modal-crest-svg" aria-hidden="true">
                 <defs>
-                  <radialGradient id="odModalPurpleCore" cx="38%" cy="34%" r="68%">
-                    <stop offset="0%" stop-color="#581C87" />
-                    <stop offset="65%" stop-color="#3B0764" />
-                    <stop offset="100%" stop-color="#2E1065" />
+                  <radialGradient id="odModalLogoFill" cx="40%" cy="34%" r="68%">
+                    <stop offset="0%" stop-color="#2E1065" />
+                    <stop offset="58%" stop-color="#13092B" />
+                    <stop offset="100%" stop-color="#05050D" />
                   </radialGradient>
-                  <radialGradient id="odModalPurpleHalo" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stop-color="#581C87" stop-opacity="0.45" />
-                    <stop offset="100%" stop-color="#2E1065" stop-opacity="0" />
+                  <linearGradient id="odModalLogoRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="52%" stop-color="#6366F1" />
+                    <stop offset="100%" stop-color="#7C3AED" />
+                  </linearGradient>
+                  <radialGradient id="odModalLogoCore" cx="38%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="56%" stop-color="#2563EB" />
+                    <stop offset="100%" stop-color="#5B21B6" />
                   </radialGradient>
-                  <linearGradient id="odModalRingGradA" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#2563EB" />
-                    <stop offset="50%" stop-color="#38BDF8" />
-                    <stop offset="100%" stop-color="#2563EB" />
-                  </linearGradient>
-                  <linearGradient id="odModalRingGradB" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.85" />
-                    <stop offset="100%" stop-color="#2563EB" stop-opacity="0.85" />
-                  </linearGradient>
-                  <radialGradient id="odModalSkyDot" cx="50%" cy="50%" r="50%">
+                  <radialGradient id="odModalSkyHalo" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stop-color="#E0F2FE" />
-                    <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.75" />
+                    <stop offset="50%" stop-color="#60A5FA" stop-opacity="0.65" />
                     <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
                   </radialGradient>
-                  <radialGradient id="odModalPurpleDot" cx="50%" cy="50%" r="50%">
+                  <radialGradient id="odModalVioletHalo" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stop-color="#F3E8FF" />
-                    <stop offset="55%" stop-color="#A855F7" stop-opacity="0.75" />
+                    <stop offset="50%" stop-color="#C084FC" stop-opacity="0.65" />
                     <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
                   </radialGradient>
                 </defs>
-                <circle cx="24" cy="24" r="14" fill="url(#odModalPurpleHalo)" />
-                <ellipse
-                  cx="24"
-                  cy="24"
-                  rx="20.5"
-                  ry="8.2"
-                  transform="rotate(-28 24 24)"
-                  fill="none"
-                  stroke="url(#odModalRingGradA)"
-                  stroke-width="1.35"
-                />
-                <ellipse
-                  cx="24"
-                  cy="24"
-                  rx="20.5"
-                  ry="8.2"
-                  transform="rotate(28 24 24)"
-                  fill="none"
-                  stroke="url(#odModalRingGradB)"
-                  stroke-width="1.25"
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="29.5"
+                  fill="url(#odModalLogoFill)"
+                  stroke="url(#odModalLogoRing)"
+                  stroke-width="1.5"
                 />
                 <circle
-                  cx="24"
-                  cy="24"
-                  r="9.8"
+                  cx="32"
+                  cy="32"
+                  r="25"
+                  fill="none"
+                  stroke="rgba(99, 102, 241, 0.25)"
+                  stroke-width="0.75"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="20"
                   fill="none"
                   stroke="rgba(56, 189, 248, 0.42)"
                   stroke-width="1"
                 />
                 <circle
-                  cx="24"
-                  cy="24"
-                  r="6.8"
-                  fill="url(#odModalPurpleCore)"
-                  stroke="#38BDF8"
-                  stroke-width="1.15"
+                  cx="32"
+                  cy="32"
+                  r="13.5"
+                  fill="none"
+                  stroke="rgba(139, 92, 246, 0.45)"
+                  stroke-width="1"
+                  stroke-dasharray="2.5 2.5"
                 />
-                <g transform="translate(24 24) rotate(-28) scale(1 0.4)">
-                  <g class="modal-orbit-rotor modal-orbit-rotor--cyan">
-                    <circle cx="0" cy="0" r="20.5" fill="transparent" />
-                    <circle cx="20.5" cy="0" r="4.5" fill="url(#odModalSkyDot)" />
-                    <circle cx="20.5" cy="0" r="2.1" fill="#38BDF8" />
-                  </g>
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="6.5"
+                  fill="url(#odModalLogoCore)"
+                  stroke="#7DD3FC"
+                  stroke-width="1"
+                />
+                <g class="modal-orbit-rotor modal-orbit-rotor--cyan">
+                  <circle cx="52" cy="32" r="5" fill="url(#odModalSkyHalo)" />
+                  <circle cx="52" cy="32" r="2.4" fill="#38BDF8" />
                 </g>
-                <g transform="translate(24 24) rotate(28) scale(1 0.4)">
-                  <g class="modal-orbit-rotor modal-orbit-rotor--violet">
-                    <circle cx="0" cy="0" r="20.5" fill="transparent" />
-                    <circle cx="-20.5" cy="0" r="4.3" fill="url(#odModalPurpleDot)" />
-                    <circle cx="-20.5" cy="0" r="2" fill="#A855F7" />
-                  </g>
+                <g class="modal-orbit-rotor modal-orbit-rotor--violet">
+                  <circle cx="18.5" cy="32" r="3.8" fill="url(#odModalVioletHalo)" />
+                  <circle cx="18.5" cy="32" r="1.9" fill="#A855F7" />
+                  <circle cx="18.5" cy="32" r="0.85" fill="#C084FC" />
                 </g>
               </svg>
               <div>
@@ -278,24 +274,24 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
     }
 
     .modal-crest-svg {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       flex-shrink: 0;
       overflow: visible;
     }
 
     .modal-orbit-rotor {
-      transform-box: fill-box;
-      transform-origin: 50% 50%;
+      transform-box: view-box;
+      transform-origin: 32px 32px;
       will-change: transform;
     }
 
     .modal-orbit-rotor--cyan {
-      animation: odModalOrbitCw 9s linear infinite;
+      animation: odModalOrbitCw 10s linear infinite;
     }
 
     .modal-orbit-rotor--violet {
-      animation: odModalOrbitCcw 15s linear infinite;
+      animation: odModalOrbitCcw 16s linear infinite;
     }
 
     .modal-brand-name {

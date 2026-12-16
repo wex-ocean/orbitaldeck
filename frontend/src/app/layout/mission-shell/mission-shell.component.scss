@@ -32,24 +32,24 @@
 }
 
 .crest-svg {
-  width: 48px;
-  height: 48px;
+  width: 50px;
+  height: 50px;
   flex-shrink: 0;
   overflow: visible;
 }
 
 .orbit-rotor {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
+  transform-box: view-box;
+  transform-origin: 32px 32px;
   will-change: transform;
 }
 
 .orbit-rotor--cyan {
-  animation: odOrbitCw 9s linear infinite;
+  animation: odOrbitCw 10s linear infinite;
 }
 
 .orbit-rotor--violet {
-  animation: odOrbitCcw 15s linear infinite;
+  animation: odOrbitCcw 16s linear infinite;
 }
 
 .crest-copy {
