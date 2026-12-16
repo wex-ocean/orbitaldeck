@@ -443,16 +443,14 @@ textarea {
   }
 }
 
-/* Global Fluid Surface & Route Transitions */
-@keyframes odRouteEnter {
+/* Global Fluid Surface & Pure Fade Route Transitions */
+@keyframes odSmoothFade {
   from {
     opacity: 0;
-    transform: translateY(12px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -461,6 +459,7 @@ textarea {
     opacity: 0;
     transform: translateX(14px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -472,6 +471,7 @@ textarea {
     opacity: 0;
     transform: translateY(10px) scale(0.985);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -482,6 +482,7 @@ textarea {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -527,12 +528,10 @@ textarea {
     height: 96px;
     border-radius: 9999px;
     transform: translate(-50%, -50%);
-    background: radial-gradient(
-      circle,
-      rgba(56, 189, 248, 0.14) 0%,
-      rgba(79, 70, 229, 0.06) 45%,
-      transparent 72%
-    );
+    background: radial-gradient(circle,
+        rgba(56, 189, 248, 0.14) 0%,
+        rgba(79, 70, 229, 0.06) 45%,
+        transparent 72%);
   }
 }
 
@@ -670,6 +669,7 @@ textarea {
   from {
     transform: translate(-50%, -50%) rotate(0deg);
   }
+
   to {
     transform: translate(-50%, -50%) rotate(360deg);
   }
@@ -680,19 +680,20 @@ textarea {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.6);
   }
+
   28% {
     opacity: var(--peak-opacity, 0.8);
-    transform: translate3d(calc(var(--drift-x, 8px) * 0.38), calc(var(--drift-y, -6px) * 0.38), 0)
-      scale(1);
+    transform: translate3d(calc(var(--drift-x, 8px) * 0.38), calc(var(--drift-y, -6px) * 0.38), 0) scale(1);
   }
+
   68% {
     opacity: var(--peak-opacity, 0.8);
     transform: translate3d(var(--drift-x, 8px), var(--drift-y, -6px), 0) scale(1);
   }
+
   100% {
     opacity: 0;
-    transform: translate3d(calc(var(--drift-x, 8px) * 1.15), calc(var(--drift-y, -6px) * 1.15), 0)
-      scale(0.6);
+    transform: translate3d(calc(var(--drift-x, 8px) * 1.15), calc(var(--drift-y, -6px) * 1.15), 0) scale(0.6);
   }
 }
 

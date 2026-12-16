@@ -296,8 +296,8 @@
 }
 
 .route-stage {
-  animation: odRouteEnter 520ms var(--ease-smooth);
-  will-change: opacity, transform;
+  animation: odSmoothFade 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity;
 }
 
 .rail-backdrop {
