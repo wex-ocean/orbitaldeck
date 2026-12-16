@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="favPurpleBg" cx="38%" cy="34%" r="68%">
+      <stop offset="0%" stop-color="#4C1D95" />
+      <stop offset="100%" stop-color="#1E0B3B" />
+    </radialGradient>
+    <radialGradient id="favBlueCore" cx="38%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </radialGradient>
+  </defs>
+
+  <circle
+    cx="32"
+    cy="32"
+    r="30"
+    fill="url(#favPurpleBg)"
+    stroke="rgba(56, 189, 248, 0.45)"
+    stroke-width="1.5"
+  />
+
+  <ellipse
+    cx="32"
+    cy="32"
+    rx="23"
+    ry="9.5"
+    transform="rotate(-28 32 32)"
+    stroke="#38BDF8"
+    stroke-width="2.6"
+  />
+  <ellipse
+    cx="32"
+    cy="32"
+    rx="23"
+    ry="9.5"
+    transform="rotate(28 32 32)"
+    stroke="#2563EB"
+    stroke-width="2.6"
+  />
+
+  <circle cx="32" cy="32" r="7.5" fill="url(#favBlueCore)" />
+
+  <circle cx="51" cy="22" r="4.2" fill="#38BDF8" />
+  <circle cx="51" cy="22" r="1.8" fill="#E0F2FE" />
+</svg>

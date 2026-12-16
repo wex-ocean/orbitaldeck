@@ -2,7 +2,7 @@
   <section class="hud-panel header-panel">
     <div class="header-row">
       <div>
-        <span class="telemetry-badge telemetry-badge--violet">OPERATOR WATCHLIST</span>
+        <span class="meta-line">Personal watchlist</span>
         <h1>Tracked Objects &amp; Hazard Alerts</h1>
         <p>
           Signed in as
@@ -20,7 +20,7 @@
     <article class="hud-panel list-panel">
       <header class="panel-header">
         <div>
-          <span class="telemetry-badge telemetry-badge--nasa">NEOWS</span>
+          <span class="meta-line">NASA NeoWs</span>
           <h2>Tracked Asteroids ({{ asteroids().length }})</h2>
         </div>
         <a routerLink="/asteroids" class="od-btn">Browse Radar</a>
@@ -71,7 +71,7 @@
     <article class="hud-panel list-panel">
       <header class="panel-header">
         <div>
-          <span class="telemetry-badge telemetry-badge--alert">EONET</span>
+          <span class="meta-line">NASA EONET v3</span>
           <h2>Watched Earth Hazards ({{ events().length }})</h2>
         </div>
         <a routerLink="/earth-events" class="od-btn">Open Map</a>

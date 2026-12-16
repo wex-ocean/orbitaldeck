@@ -68,11 +68,11 @@
   border: 1px solid var(--border-subtle);
   flex-wrap: wrap;
   transition:
-    border-color 260ms var(--ease-smooth),
-    background-color 260ms var(--ease-smooth);
+    border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth);
 
   &:hover {
-    background: rgba(59, 130, 246, 0.08);
+    background: rgba(56, 189, 248, 0.06);
     border-color: rgba(99, 102, 241, 0.45);
   }
 }

@@ -2,22 +2,25 @@
   <section class="hud-panel controls-panel">
     <div class="controls-header">
       <div>
-        <span class="telemetry-badge telemetry-badge--violet">DONKI HELIOPHYSICS</span>
+        <span class="meta-line">NASA DONKI heliophysics</span>
         <h1>Space Weather Monitor</h1>
       </div>
 
       <div class="controls-status">
         @if (weatherResource.isLoading()) {
-          <span class="telemetry-badge telemetry-badge--violet">POLLING DONKI...</span>
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--loading"></span>
+            Polling DONKI...
+          </span>
         } @else if (weatherResource.error()) {
-          <span class="telemetry-badge telemetry-badge--alert">
-            <span class="status-dot"></span>
-            STREAM OFFLINE
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--alert"></span>
+            Stream offline
           </span>
         } @else {
-          <span class="telemetry-badge telemetry-badge--live">
-            <span class="status-dot"></span>
-            SOLAR STREAM ACTIVE
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--live"></span>
+            Solar stream active
           </span>
         }
       </div>

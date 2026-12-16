@@ -2,7 +2,7 @@
   <section class="hud-panel apod-section">
     <header class="section-header">
       <div>
-        <span class="telemetry-badge telemetry-badge--nasa">ASTRONOMY PICTURE OF THE DAY</span>
+        <span class="meta-line">Astronomy Picture of the Day</span>
         <h1>Cosmic Imagery Observatory</h1>
       </div>
 
@@ -67,11 +67,12 @@
 
         <div class="apod-details">
           <div class="badge-row">
-            <span class="telemetry-badge telemetry-badge--live">{{ apod.date }}</span>
-            <span class="telemetry-badge telemetry-badge--violet">
-              API {{ apod.serviceVersion }}
+            <span class="meta-line mono-metric">
+              <span class="meta-dot meta-dot--live"></span>
+              {{ apod.date }}
             </span>
-            <span class="telemetry-badge">{{ apod.copyright }}</span>
+            <span class="meta-line mono-metric">API {{ apod.serviceVersion }}</span>
+            <span class="meta-line">{{ apod.copyright }}</span>
           </div>
           <h2>{{ apod.title }}</h2>
           <p class="apod-explanation">{{ apod.explanation }}</p>
@@ -83,7 +84,7 @@
   <section class="hud-panel epic-section">
     <header class="section-header">
       <div>
-        <span class="telemetry-badge telemetry-badge--violet">MARS ARCHIVE &amp; EPIC FALLBACK</span>
+        <span class="meta-line">Mars archive &amp; EPIC fallback</span>
         <h2>Planetary Imagery Downlink</h2>
       </div>
       <button type="button" class="od-btn" (click)="marsResource.reload()">
@@ -93,7 +94,10 @@
 
     @if (marsGallery(); as gallery) {
       <div class="archival-banner" role="status">
-        <span class="telemetry-badge telemetry-badge--nasa">{{ gallery.providerStatus }}</span>
+        <span class="meta-line mono-metric">
+          <span class="meta-dot meta-dot--neutral"></span>
+          {{ gallery.providerStatus }}
+        </span>
         <p>{{ gallery.notice }}</p>
       </div>
 

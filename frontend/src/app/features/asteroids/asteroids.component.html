@@ -2,21 +2,24 @@
   <section class="hud-panel controls-panel">
     <div class="controls-header">
       <div>
-        <span class="telemetry-badge telemetry-badge--nasa">NEOWS ORBITAL RADAR</span>
+        <span class="meta-line">NASA NeoWs orbital radar</span>
         <h1>Near-Earth Asteroid Telemetry</h1>
       </div>
       <div class="controls-meta">
         @if (feedResource.isLoading()) {
-          <span class="telemetry-badge telemetry-badge--violet">SCANNING FEED...</span>
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--loading"></span>
+            Scanning feed...
+          </span>
         } @else if (feedResource.error()) {
-          <span class="telemetry-badge telemetry-badge--alert">
-            <span class="status-dot"></span>
-            FEED OFFLINE
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--alert"></span>
+            Feed offline
           </span>
         } @else {
-          <span class="telemetry-badge telemetry-badge--live">
-            <span class="status-dot"></span>
-            FEED SYNCED
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--live"></span>
+            Feed synced
           </span>
         }
       </div>
@@ -120,7 +123,7 @@
         <h2>Diameter vs. Miss Distance Scatter</h2>
         <p>Click any plotted object to inspect Keplerian orbital parameters.</p>
       </div>
-      <span class="telemetry-badge">ECHARTS TELEMETRY</span>
+      <span class="meta-line">Diameter vs. lunar miss distance</span>
     </div>
     @if (feedResource.error()) {
       <div class="chart-empty">
@@ -193,7 +196,12 @@
             </thead>
             <tbody>
               @for (item of visibleAsteroids(); track item.neoReferenceId) {
-                <tr [class.is-selected]="selectedNeoId() === item.neoReferenceId">
+                <tr
+                  tabindex="0"
+                  [class.is-selected]="selectedNeoId() === item.neoReferenceId"
+                  (click)="selectAsteroid(item.neoReferenceId)"
+                  (keydown.enter)="selectAsteroid(item.neoReferenceId)"
+                >
                   <td>
                     <div class="obj-name">{{ item.name }}</div>
                     <div class="mono-metric obj-id">NEO {{ item.neoReferenceId }}</div>
@@ -208,26 +216,27 @@
                   </td>
                   <td>
                     @if (item.hazardous) {
-                      <span class="telemetry-badge telemetry-badge--alert">HAZARDOUS</span>
+                      <span class="telemetry-badge telemetry-badge--alert">Hazardous</span>
                     } @else {
-                      <span class="telemetry-badge telemetry-badge--live">NOMINAL</span>
+                      <span class="telemetry-badge telemetry-badge--live">Nominal</span>
                     }
                   </td>
                   <td>
                     <div class="row-actions">
                       <button
                         type="button"
-                        class="od-btn"
-                        (click)="selectAsteroid(item.neoReferenceId)"
+                        class="watch-btn"
+                        (click)="$event.stopPropagation(); openWatchlistModal(item)"
                       >
-                        Inspect
-                      </button>
-                      <button
-                        type="button"
-                        class="od-btn od-btn--primary"
-                        (click)="openWatchlistModal(item)"
-                      >
-                        + Watch
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                          <path
+                            d="M8 3v10M3 8h10"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                        <span>Watch</span>
                       </button>
                     </div>
                   </td>
@@ -269,7 +278,7 @@
       <aside class="hud-panel hud-panel--elevated detail-drawer" aria-label="Asteroid detail drawer">
         <div class="drawer-header">
           <div>
-            <span class="telemetry-badge telemetry-badge--violet">ORBITAL TELEMETRY</span>
+            <span class="meta-line">Keplerian orbital elements</span>
             <h3>NEO {{ neoId }}</h3>
           </div>
           <button type="button" class="od-btn" (click)="closeDetail()">✕</button>
@@ -358,7 +367,7 @@
     >
       <div class="drawer-header">
         <div>
-          <span class="telemetry-badge telemetry-badge--nasa">WATCHLIST ALERT</span>
+          <span class="meta-line">Watchlist alert</span>
           <h3>Track {{ target.name }}</h3>
         </div>
         <button type="button" class="od-btn" (click)="closeWatchlistModal()">✕</button>

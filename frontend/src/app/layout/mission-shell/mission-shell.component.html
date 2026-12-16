@@ -2,69 +2,91 @@
   <aside class="orbital-rail hud-panel" [class.is-open]="mobileNavOpen()">
     <div class="rail-header">
       <a class="mission-crest" routerLink="/asteroids" (click)="closeMobileNav()">
-        <svg viewBox="0 0 40 40" class="crest-svg" aria-hidden="true">
+        <svg viewBox="0 0 48 48" class="crest-svg" aria-hidden="true">
           <defs>
-            <radialGradient id="odCoreGrad" cx="40%" cy="35%" r="65%">
-              <stop offset="0%" stop-color="#38BDF8" />
-              <stop offset="55%" stop-color="#2563EB" />
-              <stop offset="100%" stop-color="#6366F1" />
+            <radialGradient id="odPurpleCore" cx="38%" cy="34%" r="68%">
+              <stop offset="0%" stop-color="#581C87" />
+              <stop offset="65%" stop-color="#3B0764" />
+              <stop offset="100%" stop-color="#2E1065" />
             </radialGradient>
+            <radialGradient id="odPurpleHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#581C87" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#2E1065" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="odRingGradA" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#2563EB" />
+              <stop offset="50%" stop-color="#38BDF8" />
+              <stop offset="100%" stop-color="#2563EB" />
+            </linearGradient>
+            <linearGradient id="odRingGradB" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0.85" />
+            </linearGradient>
             <radialGradient id="odSkyParticle" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#E0F2FE" />
-              <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.7" />
+              <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.75" />
               <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
             </radialGradient>
-            <radialGradient id="odVioletParticle" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#EDE9FE" />
-              <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.7" />
-              <stop offset="100%" stop-color="#A78BFA" stop-opacity="0" />
+            <radialGradient id="odPurpleParticle" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#F3E8FF" />
+              <stop offset="55%" stop-color="#A855F7" stop-opacity="0.75" />
+              <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
             </radialGradient>
           </defs>
 
+          <circle cx="24" cy="24" r="14" fill="url(#odPurpleHalo)" />
+
           <ellipse
-            cx="20"
-            cy="20"
-            rx="16.5"
-            ry="6.8"
-            transform="rotate(-28 20 20)"
+            cx="24"
+            cy="24"
+            rx="20.5"
+            ry="8.2"
+            transform="rotate(-28 24 24)"
             fill="none"
-            stroke="rgba(99, 102, 241, 0.48)"
-            stroke-width="1"
+            stroke="url(#odRingGradA)"
+            stroke-width="1.35"
           />
           <ellipse
-            cx="20"
-            cy="20"
-            rx="16.5"
-            ry="6.8"
-            transform="rotate(28 20 20)"
+            cx="24"
+            cy="24"
+            rx="20.5"
+            ry="8.2"
+            transform="rotate(28 24 24)"
             fill="none"
-            stroke="rgba(99, 102, 241, 0.48)"
-            stroke-width="1"
+            stroke="url(#odRingGradB)"
+            stroke-width="1.25"
           />
 
           <circle
-            cx="20"
-            cy="20"
-            r="8.2"
+            cx="24"
+            cy="24"
+            r="9.8"
             fill="none"
-            stroke="rgba(99, 102, 241, 0.32)"
+            stroke="rgba(56, 189, 248, 0.42)"
             stroke-width="1"
           />
-          <circle cx="20" cy="20" r="5.4" fill="url(#odCoreGrad)" />
+          <circle
+            cx="24"
+            cy="24"
+            r="6.8"
+            fill="url(#odPurpleCore)"
+            stroke="#38BDF8"
+            stroke-width="1.15"
+          />
 
-          <g transform="translate(20 20) rotate(-28) scale(1 0.412)">
+          <g transform="translate(24 24) rotate(-28) scale(1 0.4)">
             <g class="orbit-rotor orbit-rotor--cyan">
-              <circle cx="0" cy="0" r="16.5" fill="transparent" />
-              <circle cx="16.5" cy="0" r="3.6" fill="url(#odSkyParticle)" />
-              <circle cx="16.5" cy="0" r="1.7" fill="#38BDF8" />
+              <circle cx="0" cy="0" r="20.5" fill="transparent" />
+              <circle cx="20.5" cy="0" r="4.5" fill="url(#odSkyParticle)" />
+              <circle cx="20.5" cy="0" r="2.1" fill="#38BDF8" />
             </g>
           </g>
 
-          <g transform="translate(20 20) rotate(28) scale(1 0.412)">
+          <g transform="translate(24 24) rotate(28) scale(1 0.4)">
             <g class="orbit-rotor orbit-rotor--violet">
-              <circle cx="0" cy="0" r="16.5" fill="transparent" />
-              <circle cx="-16.5" cy="0" r="3.4" fill="url(#odVioletParticle)" />
-              <circle cx="-16.5" cy="0" r="1.6" fill="#A78BFA" />
+              <circle cx="0" cy="0" r="20.5" fill="transparent" />
+              <circle cx="-20.5" cy="0" r="4.3" fill="url(#odPurpleParticle)" />
+              <circle cx="-20.5" cy="0" r="2" fill="#A855F7" />
             </g>
           </g>
         </svg>
@@ -76,41 +98,64 @@
     </div>
 
     <nav class="rail-nav" aria-label="Mission subsystems">
-      <span class="rail-section-label">TELEMETRY CHANNELS</span>
-      @for (item of navItems; track item.path) {
-        <a
-          class="rail-link"
-          [routerLink]="item.path"
-          routerLinkActive="is-active"
-          (click)="closeMobileNav()"
-        >
-          <span class="rail-indicator" aria-hidden="true"></span>
-          <div class="rail-link-text">
-            <span class="rail-link-title">{{ item.label }}</span>
-            <span class="rail-link-sub">{{ item.subsystem }}</span>
-          </div>
-          <span class="rail-code mono-metric">{{ item.badge }}</span>
-        </a>
-      }
+      <span class="rail-section-label">Telemetry channels</span>
+      <div class="rail-links">
+        @if (indicatorVisible()) {
+          <span
+            class="rail-active-pill"
+            aria-hidden="true"
+            [style.transform]="'translateY(' + indicatorTop() + 'px)'"
+            [style.height.px]="indicatorHeight()"
+          ></span>
+        }
+        @for (item of navItems; track item.path) {
+          <a
+            #railLink
+            class="rail-link"
+            [routerLink]="item.path"
+            routerLinkActive="is-active"
+            (click)="closeMobileNav()"
+          >
+            <span class="rail-indicator" aria-hidden="true"></span>
+            <div class="rail-link-text">
+              <span class="rail-link-title">{{ item.label }}</span>
+              <span class="rail-link-sub">{{ item.subsystem }}</span>
+            </div>
+            <span class="rail-code mono-metric">{{ item.badge }}</span>
+          </a>
+        }
+      </div>
     </nav>
 
     <div class="rail-footer">
       <div class="telemetry-card">
         <span class="rail-section-label">API Proxy</span>
         <div class="downlink-row">
-          <span class="mono-metric">API v1 / SAME-ORIGIN</span>
+          <span class="mono-metric">v1 / Same-origin</span>
           @switch (telemetryStatus.status()) {
             @case ('live') {
-              <span class="telemetry-badge telemetry-badge--live">CONNECTED</span>
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--live"></span>
+                Connected
+              </span>
             }
             @case ('stale') {
-              <span class="telemetry-badge telemetry-badge--stale">STALE</span>
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--warning"></span>
+                Stale
+              </span>
             }
             @case ('offline') {
-              <span class="telemetry-badge telemetry-badge--alert">OFFLINE</span>
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--alert"></span>
+                Offline
+              </span>
             }
             @default {
-              <span class="telemetry-badge telemetry-badge--connecting">CHECKING</span>
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--neutral"></span>
+                Checking
+              </span>
             }
           }
         </div>
@@ -134,7 +179,7 @@
           ☰
         </button>
         <div class="utc-readout">
-          <span class="readout-label">MISSION CLOCK</span>
+          <span class="readout-label">Mission clock</span>
           <span class="mono-metric utc-value">{{ utcClock() }}</span>
         </div>
       </div>
@@ -142,27 +187,27 @@
       <div class="topbar-right">
         @switch (telemetryStatus.status()) {
           @case ('live') {
-            <span class="telemetry-badge telemetry-badge--live">
-              <span class="status-dot"></span>
-              TELEMETRY: LIVE
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--live"></span>
+              Telemetry live
             </span>
           }
           @case ('stale') {
-            <span class="telemetry-badge telemetry-badge--stale">
-              <span class="status-dot"></span>
-              STALE SNAPSHOT
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--warning"></span>
+              Stale snapshot
             </span>
           }
           @case ('offline') {
-            <span class="telemetry-badge telemetry-badge--alert">
-              <span class="status-dot"></span>
-              API OFFLINE
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--alert"></span>
+              API offline
             </span>
           }
           @default {
-            <span class="telemetry-badge telemetry-badge--connecting">
-              <span class="status-dot"></span>
-              CONNECTING...
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--neutral"></span>
+              Connecting...
             </span>
           }
         }
@@ -174,7 +219,7 @@
           (click)="authStore.openAuthModal()"
         >
           @if (authStore.isAuthenticated() && authStore.user(); as operator) {
-            <span class="status-dot" style="color: var(--status-nominal)"></span>
+            <span class="meta-dot meta-dot--live"></span>
             <span>{{ operator.displayName }}</span>
           } @else {
             <span>Sign In</span>
@@ -184,7 +229,9 @@
     </header>
 
     <main class="viewport">
-      <router-outlet />
+      <div #routeStage class="route-stage">
+        <router-outlet (activate)="onRouteActivate()" />
+      </div>
     </main>
   </div>
 </div>

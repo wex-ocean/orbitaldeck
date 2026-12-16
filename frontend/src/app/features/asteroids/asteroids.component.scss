@@ -97,8 +97,8 @@
   background: var(--bg-surface);
   border-top: 2px solid #3b82f6;
   transition:
-    border-color 280ms var(--ease-smooth),
-    background-color 280ms var(--ease-smooth);
+    border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth);
 
   &:hover {
     background: #0e0e1b;
@@ -239,19 +239,63 @@
   }
 
   tbody tr {
+    cursor: pointer;
     transition:
-      background-color 240ms var(--ease-smooth),
-      box-shadow 240ms var(--ease-smooth);
+      background-color 220ms var(--ease-smooth),
+      box-shadow 220ms var(--ease-smooth);
 
     &:hover {
-      background: rgba(59, 130, 246, 0.08);
-      box-shadow: inset 2px 0 0 #3b82f6;
+      background: rgba(56, 189, 248, 0.06);
+      box-shadow: inset 2px 0 0 #38bdf8;
+    }
+
+    &:focus-visible {
+      outline: none;
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: inset 2px 0 0 #38bdf8;
     }
 
     &.is-selected {
-      background: rgba(59, 130, 246, 0.14);
-      box-shadow: inset 2px 0 0 #3b82f6;
+      background: rgba(56, 189, 248, 0.11);
+      box-shadow: inset 2px 0 0 #38bdf8;
     }
+  }
+}
+
+.watch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 30px;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #0f1021;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 220ms var(--ease-smooth),
+    border-color 220ms var(--ease-smooth),
+    color 220ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #171832;
+    border-color: #38bdf8;
+    color: #f8fafc;
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
   }
 }
 
@@ -297,7 +341,7 @@
   top: 1rem;
   background: var(--bg-elevated);
   border-color: var(--border-accent);
-  animation: odDrawerIn 280ms var(--ease-smooth);
+  animation: odDrawerIn 300ms var(--ease-smooth);
 
   h3 {
     margin-top: 0.45rem;

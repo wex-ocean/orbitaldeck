@@ -85,8 +85,8 @@
   background: var(--bg-surface);
   border-top: 2px solid #7c3aed;
   transition:
-    border-color 280ms var(--ease-smooth),
-    background-color 280ms var(--ease-smooth);
+    border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth);
 
   &:hover {
     background: #0e0e1b;
@@ -142,8 +142,8 @@
   flex-direction: column;
   gap: 0.75rem;
   transition:
-    border-color 260ms var(--ease-smooth),
-    background-color 260ms var(--ease-smooth);
+    border-color 220ms var(--ease-smooth),
+    background-color 220ms var(--ease-smooth);
 
   &:hover {
     background: #10101e;
