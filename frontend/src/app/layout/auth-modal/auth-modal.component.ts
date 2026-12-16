@@ -20,17 +20,81 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
           (click)="$event.stopPropagation()"
         >
           <header class="modal-header">
-            <div>
-              <span class="telemetry-badge telemetry-badge--nasa">ORBITALDECK ACCESS</span>
-              <h2 id="auth-modal-title" class="modal-title">
-                @if (authStore.isAuthenticated()) {
-                  Operator Profile
-                } @else if (mode() === 'login') {
-                  Operator Sign-In
-                } @else {
-                  Register Operator
-                }
-              </h2>
+            <div class="modal-brand-row">
+              <svg viewBox="0 0 40 40" class="modal-crest-svg" aria-hidden="true">
+                <defs>
+                  <radialGradient id="odModalCoreGrad" cx="40%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#38BDF8" />
+                    <stop offset="55%" stop-color="#2563EB" />
+                    <stop offset="100%" stop-color="#6366F1" />
+                  </radialGradient>
+                  <radialGradient id="odModalSkyParticle" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#E0F2FE" />
+                    <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.7" />
+                    <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+                  </radialGradient>
+                  <radialGradient id="odModalVioletParticle" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#EDE9FE" />
+                    <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.7" />
+                    <stop offset="100%" stop-color="#A78BFA" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <ellipse
+                  cx="20"
+                  cy="20"
+                  rx="16.5"
+                  ry="6.8"
+                  transform="rotate(-28 20 20)"
+                  fill="none"
+                  stroke="rgba(99, 102, 241, 0.48)"
+                  stroke-width="1"
+                />
+                <ellipse
+                  cx="20"
+                  cy="20"
+                  rx="16.5"
+                  ry="6.8"
+                  transform="rotate(28 20 20)"
+                  fill="none"
+                  stroke="rgba(99, 102, 241, 0.48)"
+                  stroke-width="1"
+                />
+                <circle
+                  cx="20"
+                  cy="20"
+                  r="8.2"
+                  fill="none"
+                  stroke="rgba(99, 102, 241, 0.32)"
+                  stroke-width="1"
+                />
+                <circle cx="20" cy="20" r="5.4" fill="url(#odModalCoreGrad)" />
+                <g transform="translate(20 20) rotate(-28) scale(1 0.412)">
+                  <g class="modal-orbit-rotor modal-orbit-rotor--cyan">
+                    <circle cx="0" cy="0" r="16.5" fill="transparent" />
+                    <circle cx="16.5" cy="0" r="3.6" fill="url(#odModalSkyParticle)" />
+                    <circle cx="16.5" cy="0" r="1.7" fill="#38BDF8" />
+                  </g>
+                </g>
+                <g transform="translate(20 20) rotate(28) scale(1 0.412)">
+                  <g class="modal-orbit-rotor modal-orbit-rotor--violet">
+                    <circle cx="0" cy="0" r="16.5" fill="transparent" />
+                    <circle cx="-16.5" cy="0" r="3.4" fill="url(#odModalVioletParticle)" />
+                    <circle cx="-16.5" cy="0" r="1.6" fill="#A78BFA" />
+                  </g>
+                </g>
+              </svg>
+              <div>
+                <span class="modal-brand-name font-display">OrbitalDeck</span>
+                <h2 id="auth-modal-title" class="modal-title">
+                  @if (authStore.isAuthenticated()) {
+                    Account Profile
+                  } @else if (mode() === 'login') {
+                    Sign In
+                  } @else {
+                    Create Account
+                  }
+                </h2>
+              </div>
             </div>
             <button
               type="button"
@@ -45,7 +109,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
           @if (authStore.isAuthenticated() && authStore.user(); as operator) {
             <div class="profile-summary">
               <div class="profile-row">
-                <span class="profile-label">Callsign</span>
+                <span class="profile-label">Name</span>
                 <span class="mono-metric">{{ operator.displayName }}</span>
               </div>
               <div class="profile-row">
@@ -53,7 +117,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
                 <span class="mono-metric">{{ operator.email }}</span>
               </div>
               <div class="profile-row">
-                <span class="profile-label">Operator ID</span>
+                <span class="profile-label">User ID</span>
                 <span class="mono-metric">{{ operator.userId }}</span>
               </div>
               <div class="modal-actions">
@@ -78,7 +142,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
                 [class.is-active]="mode() === 'register'"
                 (click)="switchMode('register')"
               >
-                Register
+                Create Account
               </button>
             </div>
 
@@ -90,7 +154,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
                     class="od-input"
                     type="text"
                     formControlName="displayName"
-                    placeholder="Flight Director"
+                    placeholder="Alex Rivera"
                     autocomplete="name"
                   />
                 </label>
@@ -136,11 +200,11 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
                   [disabled]="submitting() || form.invalid"
                 >
                   @if (submitting()) {
-                    Authenticating...
+                    {{ mode() === 'login' ? 'Signing in...' : 'Creating account...' }}
                   } @else if (mode() === 'login') {
-                    Establish Link
+                    Sign In
                   } @else {
-                    Create Operator
+                    Create Account
                   }
                 </button>
               </div>
@@ -158,7 +222,10 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       display: grid;
       place-items: center;
       padding: 1.25rem;
-      background: rgba(4, 4, 10, 0.82);
+      background: rgba(2, 2, 7, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      animation: odBackdropIn 220ms var(--ease-smooth);
     }
 
     .modal-card {
@@ -167,8 +234,13 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       display: flex;
       flex-direction: column;
       gap: 1.15rem;
-      background: var(--bg-elevated);
-      border-color: var(--border-violet);
+      background: #0e0e1b;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      border-radius: 12px;
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      animation: odModalIn 280ms var(--ease-smooth);
     }
 
     .modal-header {
@@ -178,10 +250,45 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       gap: 1rem;
     }
 
+    .modal-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .modal-crest-svg {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .modal-orbit-rotor {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+
+    .modal-orbit-rotor--cyan {
+      animation: odModalOrbitCw 10s linear infinite;
+    }
+
+    .modal-orbit-rotor--violet {
+      animation: odModalOrbitCcw 16s linear infinite;
+    }
+
+    .modal-brand-name {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
     .modal-title {
-      margin-top: 0.5rem;
+      margin-top: 0.15rem;
       font-size: 1.32rem;
-      color: var(--text-primary);
+      color: #f8fafc;
+      opacity: 1;
     }
 
     .close-btn {
@@ -194,7 +301,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       gap: 0.35rem;
       padding: 0.25rem;
       border-radius: var(--od-radius-sm);
-      background: var(--bg-input);
+      background: #06060c;
       border: 1px solid var(--border-subtle);
 
       button {
@@ -202,22 +309,22 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
         border: 1px solid transparent;
         border-radius: 4px;
         background: transparent;
-        color: var(--text-secondary);
+        color: #cbd5e1;
         font-weight: 600;
         font-size: 0.84rem;
         cursor: pointer;
         transition:
-          background-color 150ms ease,
-          color 150ms ease,
-          border-color 150ms ease;
+          background-color 240ms var(--ease-smooth),
+          color 240ms var(--ease-smooth),
+          border-color 240ms var(--ease-smooth);
 
         &:hover:not(.is-active) {
-          color: var(--text-primary);
-          background: rgba(255, 255, 255, 0.03);
+          color: #f8fafc;
+          background: rgba(255, 255, 255, 0.04);
         }
 
         &.is-active {
-          background: #2563eb;
+          background: var(--accent-blue);
           border-color: rgba(147, 197, 253, 0.32);
           color: #ffffff;
         }
@@ -239,7 +346,7 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       span {
         font-size: 0.78rem;
         font-weight: 500;
-        color: var(--text-secondary);
+        color: #94a3b8;
       }
     }
 
@@ -249,14 +356,14 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       gap: 1rem;
       padding: 0.65rem 0.8rem;
       border-radius: var(--od-radius-sm);
-      background: var(--bg-input);
+      background: #06060c;
       border: 1px solid var(--border-subtle);
       font-size: 0.82rem;
-      color: var(--text-primary);
+      color: #f8fafc;
     }
 
     .profile-label {
-      color: var(--text-muted);
+      color: #94a3b8;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       font-size: 0.7rem;
@@ -277,6 +384,34 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       justify-content: flex-end;
       gap: 0.65rem;
       margin-top: 0.25rem;
+
+      .od-btn--primary:disabled {
+        opacity: 0.6;
+      }
+    }
+
+    @keyframes odModalOrbitCw {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes odModalOrbitCcw {
+      from {
+        transform: rotate(360deg);
+      }
+      to {
+        transform: rotate(0deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .modal-orbit-rotor {
+        animation: none;
+      }
     }
   `,
 })
@@ -330,8 +465,8 @@ export class AuthModalComponent {
         this.authStore.closeAuthModal();
         this.telemetryStatus.pushToast({
           severity: 'info',
-          title: 'Operator Authenticated',
-          message: `Welcome aboard, ${response.displayName}.`,
+          title: 'Signed In',
+          message: `Welcome back, ${response.displayName}.`,
         });
       },
       error: (err: unknown) => {
@@ -346,8 +481,8 @@ export class AuthModalComponent {
     this.authStore.closeAuthModal();
     this.telemetryStatus.pushToast({
       severity: 'info',
-      title: 'Session Closed',
-      message: 'Operator JWT session cleared.',
+      title: 'Signed Out',
+      message: 'Your session has been cleared.',
     });
   }
 }

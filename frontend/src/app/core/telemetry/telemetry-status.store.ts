@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { TelemetryEnvelope } from '../models/telemetry.models';
 
 export type ToastSeverity = 'info' | 'warning' | 'error';
+export type ConnectionStatus = 'connecting' | 'live' | 'stale' | 'offline';
 
 export interface HudToast {
   id: number;
@@ -13,6 +14,7 @@ export interface HudToast {
 
 @Injectable({ providedIn: 'root' })
 export class TelemetryStatusStore {
+  private readonly _status = signal<ConnectionStatus>('connecting');
   private readonly _isStale = signal(false);
   private readonly _lastSource = signal<string | null>(null);
   private readonly _lastUpdatedAt = signal<string | null>(null);
@@ -21,12 +23,14 @@ export class TelemetryStatusStore {
   private nextToastId = 1;
   private lastStaleToastSource: string | null = null;
 
+  readonly status = this._status.asReadonly();
   readonly isStale = this._isStale.asReadonly();
   readonly lastSource = this._lastSource.asReadonly();
   readonly lastUpdatedAt = this._lastUpdatedAt.asReadonly();
   readonly toasts = this._toasts.asReadonly();
 
   recordEnvelope<T>(envelope: TelemetryEnvelope<T>): void {
+    this._status.set(envelope.stale ? 'stale' : 'live');
     this._isStale.set(envelope.stale);
     this._lastSource.set(envelope.source);
     this._lastUpdatedAt.set(envelope.fetchedAt);
@@ -41,6 +45,17 @@ export class TelemetryStatusStore {
     } else if (!envelope.stale) {
       this.lastStaleToastSource = null;
     }
+  }
+
+  markLive(): void {
+    if (this._status() === 'connecting' || this._status() === 'offline') {
+      this._status.set('live');
+    }
+  }
+
+  markOffline(): void {
+    this._status.set('offline');
+    this._isStale.set(false);
   }
 
   pushToast(input: Omit<HudToast, 'id'>): void {

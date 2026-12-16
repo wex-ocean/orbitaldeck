@@ -26,27 +26,51 @@
 .mission-crest {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.78rem;
 }
 
 .crest-svg {
   width: 38px;
   height: 38px;
   flex-shrink: 0;
+  overflow: visible;
+}
+
+.orbit-rotor {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.orbit-rotor--cyan {
+  animation: odOrbitCw 10s linear infinite;
+}
+
+.orbit-rotor--violet {
+  animation: odOrbitCcw 16s linear infinite;
+}
+
+.crest-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
 }
 
 .crest-title {
   display: block;
   font-size: 1.18rem;
   font-weight: 700;
-  color: var(--text-primary);
+  line-height: 1.15;
+  color: #f8fafc;
+  opacity: 1;
 }
 
 .crest-sub {
   display: block;
-  font-size: 0.64rem;
-  color: var(--accent-cyan);
-  letter-spacing: 0.11em;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #94a3b8;
 }
 
 .rail-nav {
@@ -62,7 +86,7 @@
   font-size: 0.66rem;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: #94a3b8;
   margin-bottom: 0.3rem;
 }
 
@@ -76,26 +100,26 @@
   border-radius: var(--od-radius-sm);
   border: 1px solid transparent;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    background-color 260ms var(--ease-smooth),
+    border-color 260ms var(--ease-smooth),
+    box-shadow 260ms var(--ease-smooth);
 
   &:hover {
-    background: var(--bg-elevated);
-    border-color: var(--border-subtle);
+    background: #121222;
+    border-color: rgba(99, 102, 241, 0.32);
 
     .rail-link-title {
-      color: var(--text-primary);
+      color: #f8fafc;
     }
   }
 
   &.is-active {
     background: #111328;
-    border-color: var(--border-violet);
-    box-shadow: inset 2px 0 0 var(--accent-blue);
+    border-color: rgba(99, 102, 241, 0.42);
+    box-shadow: inset 2px 0 0 #3b82f6;
 
     .rail-indicator {
-      background: var(--accent-indigo);
+      background: #3b82f6;
     }
 
     .rail-link-title {
@@ -103,13 +127,13 @@
     }
 
     .rail-link-sub {
-      color: var(--text-secondary);
+      color: #cbd5e1;
     }
 
     .rail-code {
-      color: #60a5fa;
-      border-color: rgba(96, 165, 250, 0.34);
-      background: #0d1226;
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: #0c1324;
     }
   }
 }
@@ -118,8 +142,8 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.25);
-  transition: background-color 150ms ease;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background-color 260ms var(--ease-smooth);
 }
 
 .rail-link-text {
@@ -131,25 +155,27 @@
 .rail-link-title {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #cbd5e1;
+  transition: color 240ms var(--ease-smooth);
 }
 
 .rail-link-sub {
   font-size: 0.74rem;
-  color: var(--text-muted);
+  color: #94a3b8;
+  transition: color 240ms var(--ease-smooth);
 }
 
 .rail-code {
   font-size: 0.66rem;
   padding: 0.16rem 0.44rem;
   border-radius: 4px;
-  background: #0e0e1c;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  color: var(--text-secondary);
+  background: #0d0d1a;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
   transition:
-    color 150ms ease,
-    border-color 150ms ease,
-    background-color 150ms ease;
+    color 240ms var(--ease-smooth),
+    border-color 240ms var(--ease-smooth),
+    background-color 240ms var(--ease-smooth);
 }
 
 .rail-footer {
@@ -173,7 +199,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.7rem;
-  color: var(--text-secondary);
+  color: #cbd5e1;
 }
 
 .shell-main {
@@ -184,6 +210,8 @@
 }
 
 .hud-topbar {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -192,10 +220,25 @@
   flex-wrap: wrap;
   background: var(--bg-sidebar);
   border-color: var(--border-subtle);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -84px;
+    top: -92px;
+    width: 340px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1px solid rgba(99, 102, 241, 0.14);
+    transform: rotate(-10deg);
+    pointer-events: none;
+  }
 }
 
 .topbar-left,
 .topbar-right {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -217,17 +260,20 @@
   font-family: var(--od-font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: #94a3b8;
 }
 
 .utc-value {
   font-size: 0.86rem;
-  color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
 }
 
 .viewport {
   flex: 1;
   min-width: 0;
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
 }
 
 .rail-backdrop {
@@ -253,7 +299,8 @@
   padding: 0.85rem 1rem;
   background: var(--bg-elevated);
   border-color: var(--border-subtle);
-  border-left: 3px solid var(--accent-blue);
+  border-left: 3px solid var(--accent-blue-bright);
+  animation: odModalIn 260ms var(--ease-smooth);
 
   &.is-warning {
     border-left-color: var(--status-warning);
@@ -272,7 +319,7 @@
   p {
     margin: 0;
     font-size: 0.82rem;
-    color: var(--text-secondary);
+    color: #cbd5e1;
     line-height: 1.45;
   }
 }
@@ -283,20 +330,44 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   font-size: 0.88rem;
-  color: var(--text-primary);
+  color: #f8fafc;
 }
 
 .toast-dismiss {
   border: none;
   background: transparent;
-  color: var(--text-muted);
+  color: #94a3b8;
   cursor: pointer;
   padding: 0.15rem 0.35rem;
   font-size: 0.9rem;
-  transition: color 150ms ease;
+  transition: color 220ms var(--ease-smooth);
 
   &:hover {
-    color: var(--text-primary);
+    color: #f8fafc;
+  }
+}
+
+@keyframes odOrbitCw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes odOrbitCcw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-rotor {
+    animation: none;
   }
 }
 
@@ -318,7 +389,7 @@
     height: auto;
     z-index: 1100;
     transform: translateX(-115%);
-    transition: transform 200ms ease;
+    transition: transform 280ms var(--ease-smooth);
 
     &.is-open {
       transform: translateX(0);
@@ -330,6 +401,7 @@
     position: fixed;
     inset: 0;
     z-index: 1050;
-    background: rgba(4, 4, 10, 0.78);
+    background: rgba(2, 2, 7, 0.82);
+    animation: odBackdropIn 220ms var(--ease-smooth);
   }
 }

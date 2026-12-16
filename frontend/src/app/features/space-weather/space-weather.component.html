@@ -9,6 +9,11 @@
       <div class="controls-status">
         @if (weatherResource.isLoading()) {
           <span class="telemetry-badge telemetry-badge--violet">POLLING DONKI...</span>
+        } @else if (weatherResource.error()) {
+          <span class="telemetry-badge telemetry-badge--alert">
+            <span class="status-dot"></span>
+            STREAM OFFLINE
+          </span>
         } @else {
           <span class="telemetry-badge telemetry-badge--live">
             <span class="status-dot"></span>

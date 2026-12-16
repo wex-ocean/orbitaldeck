@@ -12,11 +12,16 @@ import { TelemetryStatusStore } from '../telemetry/telemetry-status.store';
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const telemetryStatus = inject(TelemetryStatusStore);
   const authStore = inject(AuthStore);
+  const isApiRequest = req.url.includes('/api/v1/');
 
   return next(req).pipe(
     tap((event) => {
-      if (event instanceof HttpResponse && isTelemetryEnvelope(event.body)) {
-        telemetryStatus.recordEnvelope(event.body);
+      if (event instanceof HttpResponse) {
+        if (isTelemetryEnvelope(event.body)) {
+          telemetryStatus.recordEnvelope(event.body);
+        } else if (isApiRequest) {
+          telemetryStatus.markLive();
+        }
       }
     }),
     catchError((error: unknown) => {
@@ -26,6 +31,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           error.headers.get('Retry-After') ??
           (problem?.retryAfter !== undefined ? String(problem.retryAfter) : undefined);
 
+        if (isApiRequest && (error.status === 0 || error.status >= 500)) {
+          telemetryStatus.markOffline();
+        }
+
         if (error.status === 401 && !req.url.includes('/api/v1/auth/')) {
           authStore.logout();
         }
@@ -34,14 +43,19 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           ? Object.values(problem.errors).join(' ')
           : undefined;
         const message =
-          fieldMessage ||
-          problem?.detail ||
-          error.message ||
-          'An unexpected telemetry communication error occurred.';
+          error.status === 0
+            ? 'Backend API is unreachable. Verify the OrbitalDeck server is running.'
+            : fieldMessage ||
+              problem?.detail ||
+              error.message ||
+              'An unexpected telemetry communication error occurred.';
 
         telemetryStatus.pushToast({
-          severity: error.status === 503 ? 'warning' : 'error',
-          title: problem?.title ?? `HTTP ${error.status || 'Network'} Error`,
+          severity: error.status === 503 || error.status === 0 ? 'warning' : 'error',
+          title:
+            error.status === 0
+              ? 'API Offline'
+              : problem?.title ?? `HTTP ${error.status || 'Network'} Error`,
           message,
           retryAfter: error.status === 503 ? retryAfter : undefined,
         });

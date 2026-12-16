@@ -8,6 +8,11 @@
       <div class="controls-meta">
         @if (feedResource.isLoading()) {
           <span class="telemetry-badge telemetry-badge--violet">SCANNING FEED...</span>
+        } @else if (feedResource.error()) {
+          <span class="telemetry-badge telemetry-badge--alert">
+            <span class="status-dot"></span>
+            FEED OFFLINE
+          </span>
         } @else {
           <span class="telemetry-badge telemetry-badge--live">
             <span class="status-dot"></span>
@@ -117,12 +122,25 @@
       </div>
       <span class="telemetry-badge">ECHARTS TELEMETRY</span>
     </div>
-    <div
-      echarts
-      [options]="chartOption()"
-      (chartClick)="onChartClick($event)"
-      class="scatter-chart"
-    ></div>
+    @if (feedResource.error()) {
+      <div class="chart-empty">
+        <p>Unable to reach the NeoWs telemetry feed while the API is offline.</p>
+        <button type="button" class="od-btn od-btn--primary" (click)="feedResource.reload()">
+          Retry Telemetry
+        </button>
+      </div>
+    } @else if (!feedResource.isLoading() && visibleAsteroids().length === 0) {
+      <div class="chart-empty">
+        <p>No asteroids match the selected date window and filter criteria.</p>
+      </div>
+    } @else {
+      <div
+        echarts
+        [options]="chartOption()"
+        (chartClick)="onChartClick($event)"
+        class="scatter-chart"
+      ></div>
+    }
   </section>
 
   <section class="workspace-split" [class.has-drawer]="selectedNeoId() !== null">

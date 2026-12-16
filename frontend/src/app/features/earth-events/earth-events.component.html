@@ -9,6 +9,11 @@
       <div class="controls-status">
         @if (eventsResource.isLoading()) {
           <span class="telemetry-badge telemetry-badge--violet">SYNCING GEOJSON...</span>
+        } @else if (eventsResource.error()) {
+          <span class="telemetry-badge telemetry-badge--alert">
+            <span class="status-dot"></span>
+            FEED OFFLINE
+          </span>
         } @else {
           <span class="telemetry-badge telemetry-badge--live">
             <span class="status-dot"></span>
