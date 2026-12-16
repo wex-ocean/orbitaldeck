@@ -78,6 +78,7 @@
 html {
   scroll-behavior: smooth;
   overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 html,
@@ -92,6 +93,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   color-scheme: dark;
   overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -135,9 +137,11 @@ textarea {
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
     0 1px 2px rgba(0, 0, 0, 0.45);
   transition:
-    border-color 340ms var(--ease-smooth),
-    box-shadow 340ms var(--ease-smooth),
-    background-color 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hud-panel--elevated {
@@ -208,9 +212,11 @@ textarea {
   color: #94a3b8;
   white-space: nowrap;
   transition:
-    border-color 340ms var(--ease-smooth),
-    background-color 340ms var(--ease-smooth),
-    color 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .telemetry-badge--live {
@@ -272,14 +278,13 @@ textarea {
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 340ms var(--ease-smooth),
-    border-color 340ms var(--ease-smooth),
-    color 340ms var(--ease-smooth),
-    filter 340ms var(--ease-smooth),
-    transform 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
     background: #171832;
     border-color: var(--border-hover);
     color: #f8fafc;
@@ -289,10 +294,6 @@ textarea {
     outline: none;
     border-color: #38bdf8;
     box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(1px);
   }
 
   &:disabled {
@@ -309,15 +310,10 @@ textarea {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
     background: var(--btn-primary-bg);
     border-color: rgba(147, 197, 253, 0.55);
     color: #ffffff;
     filter: brightness(1.08);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(1px);
   }
 
   &:disabled {
@@ -333,7 +329,6 @@ textarea {
   color: #fda4af;
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
     background: rgba(244, 63, 94, 0.22);
     border-color: var(--status-hazard);
     color: #ffe4e6;
@@ -351,9 +346,11 @@ textarea {
   outline: none;
   color-scheme: dark;
   transition:
-    border-color 340ms var(--ease-smooth),
-    box-shadow 340ms var(--ease-smooth),
-    background-color 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &::placeholder {
     color: #94a3b8;
@@ -454,6 +451,80 @@ textarea {
   }
 }
 
+@keyframes odSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Native View Transitions: Keep shell/solar system anchored, cross-fade right-side view */
+::view-transition-group(od-solar),
+::view-transition-group(od-rail),
+::view-transition-group(od-topbar) {
+  animation: none;
+}
+
+::view-transition-group(od-solar) {
+  z-index: 0;
+}
+
+::view-transition-group(root) {
+  z-index: 1;
+}
+
+::view-transition-group(od-rail),
+::view-transition-group(od-topbar) {
+  z-index: 2;
+}
+
+::view-transition-old(od-solar),
+::view-transition-old(od-rail),
+::view-transition-old(od-topbar) {
+  display: none;
+}
+
+::view-transition-new(od-solar),
+::view-transition-new(od-rail),
+::view-transition-new(od-topbar) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  animation: 260ms cubic-bezier(0.16, 1, 0.3, 1) both odViewFadeOut;
+}
+
+::view-transition-new(root) {
+  animation: 460ms cubic-bezier(0.16, 1, 0.3, 1) both odViewFadeIn;
+}
+
+@keyframes odViewFadeOut {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes odViewFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes odDrawerIn {
   from {
     opacity: 0;
@@ -469,12 +540,10 @@ textarea {
 @keyframes odModalIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -490,6 +559,7 @@ textarea {
 
 /* Full-Viewport Animated Solar System & Cosmic Particle Backdrop */
 .solar-backdrop {
+  view-transition-name: od-solar;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -700,6 +770,34 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  @keyframes odViewFadeIn {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes odSectionEnter {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  ::view-transition-old(root) {
+    animation: 100ms linear both odViewFadeOut;
+  }
+
+  ::view-transition-new(root) {
+    animation: 100ms linear both odSmoothFade;
   }
 
   .solar-orbit,

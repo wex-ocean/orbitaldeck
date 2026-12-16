@@ -3,8 +3,20 @@
   flex-direction: column;
   gap: 1.25rem;
 
-  > section {
-    animation: odSmoothFade 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  > *:nth-child(1) {
+    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+  }
+
+  > *:nth-child(2) {
+    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 55ms both;
+  }
+
+  > *:nth-child(3) {
+    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+  }
+
+  > *:nth-child(4) {
+    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 165ms both;
   }
 }
 
@@ -89,8 +101,11 @@
   background: rgba(11, 11, 21, 0.84);
   border-top: 2px solid #7c3aed;
   transition:
-    border-color 340ms var(--ease-smooth),
-    background-color 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
     background: rgba(14, 14, 27, 0.92);
@@ -146,8 +161,11 @@
   flex-direction: column;
   gap: 0.75rem;
   transition:
-    border-color 340ms var(--ease-smooth),
-    background-color 340ms var(--ease-smooth);
+    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 
   &:hover {
     background: #10101e;

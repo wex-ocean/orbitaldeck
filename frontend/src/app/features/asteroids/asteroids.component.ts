@@ -148,6 +148,9 @@ export class AsteroidsComponent {
 
     return {
       backgroundColor: 'transparent',
+      animationDuration: 320,
+      animationEasing: 'cubicOut',
+      animationDurationUpdate: 0,
       tooltip: {
         trigger: 'item',
         backgroundColor: '#0D0D1A',
