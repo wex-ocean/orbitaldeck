@@ -33,12 +33,22 @@
 
     @if (apodResource.isLoading()) {
       <p class="loading-text mono-metric">Retrieving APOD telemetry...</p>
-    } @else if (apodResource.error()) {
-      <div class="empty-state">
-        <p>Unable to load Astronomy Picture of the Day for {{ selectedDate() }}.</p>
-        <button type="button" class="od-btn od-btn--primary" (click)="apodResource.reload()">
-          Retry APOD
-        </button>
+    } @else if (apodError(); as err) {
+      <div class="apod-error-card" role="alert">
+        <div class="apod-error-top">
+          <strong class="font-display">{{ err.title }}</strong>
+          @if (err.retryAfterFormatted) {
+            <span class="telemetry-badge telemetry-badge--stale">
+              Retry in {{ err.retryAfterFormatted }}
+            </span>
+          }
+        </div>
+        <p>{{ err.detail }}</p>
+        <div class="apod-error-actions">
+          <button type="button" class="od-btn od-btn--primary" (click)="apodResource.reload()">
+            Retry APOD
+          </button>
+        </div>
       </div>
     } @else if (apodItem(); as apod) {
       <div class="apod-stage">
@@ -130,6 +140,23 @@
       }
     } @else if (marsResource.isLoading()) {
       <p class="loading-text mono-metric">Loading planetary archive fallback...</p>
+    } @else if (marsError(); as marsErr) {
+      <div class="apod-error-card" role="alert">
+        <div class="apod-error-top">
+          <strong class="font-display">{{ marsErr.title }}</strong>
+          @if (marsErr.retryAfterFormatted) {
+            <span class="telemetry-badge telemetry-badge--stale">
+              Retry in {{ marsErr.retryAfterFormatted }}
+            </span>
+          }
+        </div>
+        <p>{{ marsErr.detail }}</p>
+        <div class="apod-error-actions">
+          <button type="button" class="od-btn od-btn--primary" (click)="marsResource.reload()">
+            Retry Imagery
+          </button>
+        </div>
+      </div>
     }
   </section>
 </div>

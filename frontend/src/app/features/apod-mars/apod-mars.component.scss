@@ -217,6 +217,40 @@
   font-size: 0.85rem;
 }
 
+.apod-error-card {
+  padding: 1.05rem 1.15rem;
+  border-radius: var(--od-radius-sm);
+  background: #06060c;
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-left: 3px solid #f59e0b;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+}
+
+.apod-error-top {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+
+  strong {
+    font-size: 0.96rem;
+    color: #f8fafc;
+  }
+}
+
+.apod-error-actions {
+  margin-top: 0.25rem;
+}
+
 .empty-state {
   padding: 2rem 1rem;
   text-align: center;

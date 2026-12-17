@@ -17,6 +17,11 @@
             <span class="meta-dot meta-dot--alert"></span>
             Stream offline
           </span>
+        } @else if (isDegraded()) {
+          <span class="meta-line">
+            <span class="meta-dot meta-dot--warning"></span>
+            Partial stream (degraded)
+          </span>
         } @else {
           <span class="meta-line">
             <span class="meta-dot meta-dot--live"></span>
@@ -80,7 +85,9 @@
     <article class="hud-panel kpi-card kpi-card--alert">
       <span class="kpi-label">PEAK FLARE CLASS</span>
       <strong class="mono-metric kpi-value">{{ peakFlareClass() }}</strong>
-      <span class="kpi-sub">Highest X-ray flux in window</span>
+      <span class="kpi-sub">
+        {{ flrUnavailable() ? 'FLR stream unavailable upstream' : 'Highest X-ray flux in window' }}
+      </span>
     </article>
 
     <article class="hud-panel kpi-card kpi-card--cyan">
@@ -101,6 +108,13 @@
       <h2>Chronological Mission Timeline</h2>
       <span class="mono-metric sub-text">{{ filteredEvents().length }} events</span>
     </header>
+
+    @if (streamWarnings().length > 0) {
+      <div class="stream-warning-banner" role="status">
+        <span class="telemetry-badge telemetry-badge--stale">Partial Telemetry</span>
+        <p>{{ streamWarnings().join(' ') }}</p>
+      </div>
+    }
 
     @if (weatherResource.error()) {
       <div class="empty-state">
@@ -128,6 +142,8 @@
                 >
                   {{ event.classType }}
                 </span>
+              } @else if (event.type === 'CME' && event.cmeType) {
+                <span class="telemetry-badge">Type {{ event.cmeType }}</span>
               }
               <span class="mono-metric event-id">{{ event.id }}</span>
             </div>
@@ -135,11 +151,11 @@
             <div class="timeline-metrics mono-metric">
               <div>
                 <span class="metric-label">PEAK / START</span>
-                <span>{{ event.peakTime || '—' }}</span>
+                <span>{{ formatTimestamp(event.peakTime) }}</span>
               </div>
               <div>
-                <span class="metric-label">END</span>
-                <span>{{ event.endTime || 'Ongoing / N/A' }}</span>
+                <span class="metric-label">{{ secondaryMetricLabel(event) }}</span>
+                <span>{{ secondaryMetricValue(event) }}</span>
               </div>
               <div>
                 <span class="metric-label">LOCATION</span>

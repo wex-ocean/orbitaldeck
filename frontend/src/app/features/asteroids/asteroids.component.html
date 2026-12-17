@@ -286,7 +286,14 @@
 
         @if (detailResource.isLoading()) {
           <p class="drawer-loading mono-metric">Fetching Keplerian ephemeris...</p>
-        } @else if (detailResource.value()?.data; as detail) {
+        } @else if (detailResource.error()) {
+          <div class="empty-state">
+            <p>Unable to load Keplerian ephemeris for NEO {{ neoId }}.</p>
+            <button type="button" class="od-btn od-btn--primary" (click)="detailResource.reload()">
+              Retry Lookup
+            </button>
+          </div>
+        } @else if (detailData(); as detail) {
           <div class="drawer-body">
             <div class="drawer-title-row">
               <div>

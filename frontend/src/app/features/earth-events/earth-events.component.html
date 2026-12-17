@@ -20,7 +20,7 @@
         } @else {
           <span class="meta-line">
             <span class="meta-dot meta-dot--live"></span>
-            {{ features().length }} events plotted
+            {{ groupedEvents().length }} events plotted
           </span>
         }
       </div>
@@ -83,7 +83,7 @@
     <aside class="hud-panel feed-panel" aria-label="Earth hazard feed">
       <header class="feed-header">
         <h2>Event Telemetry Feed</h2>
-        <span class="mono-metric feed-count">{{ features().length }}</span>
+        <span class="mono-metric feed-count">{{ groupedEvents().length }}</span>
       </header>
 
       @if (eventsResource.error()) {
@@ -93,48 +93,53 @@
             Retry Feed
           </button>
         </div>
-      } @else if (features().length === 0 && !eventsResource.isLoading()) {
+      } @else if (groupedEvents().length === 0 && !eventsResource.isLoading()) {
         <div class="empty-state">
           <p>No active Earth hazard events for the selected filters.</p>
         </div>
       } @else {
         <div class="event-list">
-          @for (feature of features(); track feature.properties.id) {
+          @for (event of groupedEvents(); track event.id) {
             <article
               class="event-card"
-              [class.is-selected]="selectedEventId() === feature.properties.id"
-              (click)="focusFeature(feature)"
+              [class.is-selected]="selectedEventId() === event.id"
+              (click)="focusEvent(event)"
             >
               <div class="event-top">
-                <span class="cat-dot" [style.background]="categoryColor(feature)"></span>
+                <span class="cat-dot" [style.background]="categoryColor(event.latest)"></span>
                 <span class="mono-metric event-cat">
-                  {{ feature.properties.categories[0]?.title || 'General' }}
+                  {{ event.latest.properties.categories[0]?.title || 'General' }}
                 </span>
-                <span class="telemetry-badge">{{ feature.properties.status }}</span>
+                <span class="telemetry-badge">{{ event.latest.properties.status }}</span>
               </div>
 
-              <h3>{{ feature.properties.title }}</h3>
+              <h3>{{ event.latest.properties.title }}</h3>
 
               <div class="event-meta mono-metric">
-                <span>{{ feature.geometry?.type || 'N/A' }}</span>
-                <span>{{ feature.properties.id }}</span>
+                <span>
+                  {{ formatEventDate(event.latest.properties.date) }}
+                  @if (event.observationCount > 1) {
+                    · {{ event.observationCount }} pts
+                  }
+                </span>
+                <span>{{ event.id }}</span>
               </div>
 
               <div class="event-actions">
                 <button
                   type="button"
                   class="od-btn"
-                  (click)="$event.stopPropagation(); focusFeature(feature)"
+                  (click)="$event.stopPropagation(); focusEvent(event)"
                 >
                   Locate
                 </button>
                 <button
                   type="button"
                   class="od-btn od-btn--primary"
-                  [disabled]="watchingId() === feature.properties.id"
-                  (click)="$event.stopPropagation(); watchEvent(feature)"
+                  [disabled]="watchingId() === event.id"
+                  (click)="$event.stopPropagation(); watchEvent(event)"
                 >
-                  {{ watchingId() === feature.properties.id ? 'Saving...' : 'Watch Event' }}
+                  {{ watchingId() === event.id ? 'Saving...' : 'Watch Event' }}
                 </button>
               </div>
             </article>

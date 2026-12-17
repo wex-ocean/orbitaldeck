@@ -3,6 +3,7 @@ export interface TelemetryEnvelope<T> {
   source: string;
   fetchedAt: string;
   stale: boolean;
+  warnings?: string[];
 }
 
 export interface PagedResponse<T> {
@@ -75,6 +76,9 @@ export interface SpaceWeatherEventDto {
   sourceLocation: string | null;
   activeRegionNum: number | null;
   linkedEvents: string[];
+  cmeSpeedKms?: number | null;
+  cmeHalfAngleDeg?: number | null;
+  cmeType?: string | null;
 }
 
 export interface EonetGeometryDto {

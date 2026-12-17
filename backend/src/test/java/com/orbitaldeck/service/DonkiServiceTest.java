@@ -5,6 +5,7 @@ import com.orbitaldeck.cache.TelemetryResilienceExecutor;
 import com.orbitaldeck.client.NasaDonkiClient;
 import com.orbitaldeck.dto.SpaceWeatherEventDto;
 import com.orbitaldeck.dto.TelemetryEnvelope;
+import com.orbitaldeck.exception.UpstreamServiceException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry;
 import io.github.resilience4j.retry.RetryRegistry;
@@ -13,14 +14,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -76,6 +83,7 @@ class DonkiServiceTest {
         TelemetryEnvelope<List<SpaceWeatherEventDto>> envelope = donkiService.getSpaceWeather(start, end);
 
         assertThat(envelope.stale()).isFalse();
+        assertThat(envelope.warnings()).isEmpty();
         assertThat(envelope.source()).isEqualTo("DONKI");
         assertThat(envelope.data()).hasSize(3);
         assertThat(envelope.data().get(0).type()).isEqualTo("GST");
@@ -85,5 +93,68 @@ class DonkiServiceTest {
         assertThat(envelope.data().get(2).linkedEvents()).containsExactly("CME-001");
 
         verify(snapshotService).saveSnapshot(any(), any(), any());
+    }
+
+    @Test
+    void marksEnvelopeStaleWithWarningsAndExtractsCmeAnalysisOnPartialFailure() {
+        LocalDate start = LocalDate.of(2026, 12, 10);
+        LocalDate end = LocalDate.of(2026, 12, 17);
+        when(cacheHelper.get(any(), any(), any())).thenReturn(Optional.empty());
+        when(snapshotService.findLatestSnapshot("DONKI")).thenReturn(Optional.of(
+                new com.orbitaldeck.domain.TelemetrySnapshot()
+        ));
+
+        when(nasaDonkiClient.getSolarFlares("2026-12-10", "2026-12-17")).thenThrow(
+                HttpClientErrorException.create(
+                        HttpStatus.NOT_FOUND,
+                        "Not Found",
+                        HttpHeaders.EMPTY,
+                        "{\"status\":404}".getBytes(StandardCharsets.UTF_8),
+                        StandardCharsets.UTF_8
+                )
+        );
+        when(nasaDonkiClient.getCoronalMassEjections("2026-12-10", "2026-12-17")).thenReturn(List.of(Map.of(
+                "activityID", "2026-12-10T05:53:00-CME-001",
+                "startTime", "2026-12-10T05:53Z",
+                "sourceLocation", "",
+                "cmeAnalyses", List.of(
+                        Map.of("isMostAccurate", false, "speed", 310.0, "halfAngle", 12.0, "type", "C"),
+                        Map.of("isMostAccurate", true, "speed", 460.0, "halfAngle", 18.0, "type", "S")
+                )
+        )));
+        when(nasaDonkiClient.getGeomagneticStorms("2026-12-10", "2026-12-17")).thenReturn(List.of());
+
+        TelemetryEnvelope<List<SpaceWeatherEventDto>> envelope = donkiService.getSpaceWeather(start, end);
+
+        assertThat(envelope.stale()).isTrue();
+        assertThat(envelope.warnings()).hasSize(1);
+        assertThat(envelope.warnings().getFirst()).contains("FLR");
+        assertThat(envelope.data()).hasSize(1);
+
+        SpaceWeatherEventDto cme = envelope.data().getFirst();
+        assertThat(cme.type()).isEqualTo("CME");
+        assertThat(cme.sourceLocation()).isNull();
+        assertThat(cme.cmeSpeedKms()).isEqualTo(460.0);
+        assertThat(cme.cmeHalfAngleDeg()).isEqualTo(18.0);
+        assertThat(cme.cmeType()).isEqualTo("S");
+
+        verify(snapshotService, never()).saveSnapshot(any(), any(), any());
+    }
+
+    @Test
+    void throwsWhenAllDonkiStreamsFailAndNoSnapshotExists() {
+        LocalDate start = LocalDate.of(2026, 12, 1);
+        LocalDate end = LocalDate.of(2026, 12, 5);
+        when(cacheHelper.get(any(), any(), any())).thenReturn(Optional.empty());
+        when(snapshotService.findLatestSnapshot("DONKI")).thenReturn(Optional.empty());
+
+        UpstreamServiceException upstream503 =
+                new UpstreamServiceException("503", HttpStatus.SERVICE_UNAVAILABLE);
+        when(nasaDonkiClient.getSolarFlares("2026-12-01", "2026-12-05")).thenThrow(upstream503);
+        when(nasaDonkiClient.getCoronalMassEjections("2026-12-01", "2026-12-05")).thenThrow(upstream503);
+        when(nasaDonkiClient.getGeomagneticStorms("2026-12-01", "2026-12-05")).thenThrow(upstream503);
+
+        assertThatThrownBy(() -> donkiService.getSpaceWeather(start, end))
+                .isInstanceOf(UpstreamServiceException.class);
     }
 }

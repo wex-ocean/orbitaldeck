@@ -20,10 +20,19 @@ import {
   TelemetryEnvelope,
 } from '../../core/models/telemetry.models';
 import { TelemetryApiService } from '../../core/services/telemetry-api.service';
+import { formatUtcTimestamp } from '../../core/telemetry/retry-format.util';
 import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.store';
 
 type CategoryFilter = 'all' | 'wildfires' | 'severeStorms' | 'volcanoes';
 type StatusFilter = 'open' | 'closed' | 'all';
+
+export interface GroupedEonetEvent {
+  readonly id: string;
+  readonly latest: EonetFeatureDto;
+  readonly observationCount: number;
+  readonly trackCoords: readonly [number, number][];
+  readonly latestTimestamp: number;
+}
 
 @Component({
   selector: 'app-earth-events',
@@ -62,8 +71,12 @@ export class EarthEventsComponent {
     }
   );
 
-  protected readonly features = computed(
-    () => this.eventsResource.value()?.data.features ?? []
+  protected readonly rawFeatures = computed(() =>
+    this.eventsResource.hasValue() ? (this.eventsResource.value()?.data.features ?? []) : []
+  );
+
+  protected readonly groupedEvents = computed<GroupedEonetEvent[]>(() =>
+    deduplicateEonetFeatures(this.rawFeatures())
   );
 
   private map: L.Map | null = null;
@@ -78,13 +91,28 @@ export class EarthEventsComponent {
         center: [16, 0],
         zoom: 2,
         minZoom: 2,
+        maxZoom: 16,
         worldCopyJump: true,
       });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-        maxZoom: 18,
-      }).addTo(map);
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+          maxZoom: 16,
+          zIndex: 1,
+        }
+      ).addTo(map);
+
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: '',
+          maxZoom: 16,
+          zIndex: 2,
+          opacity: 0.85,
+        }
+      ).addTo(map);
 
       this.featureLayerGroup = L.layerGroup().addTo(map);
       this.map = map;
@@ -101,8 +129,8 @@ export class EarthEventsComponent {
       if (!this.mapReady() || !this.featureLayerGroup) {
         return;
       }
-      const items = this.features();
-      this.renderFeaturesOnMap(items);
+      const items = this.groupedEvents();
+      this.renderEventsOnMap(items);
     });
   }
 
@@ -113,8 +141,8 @@ export class EarthEventsComponent {
     }
   }
 
-  protected focusFeature(feature: EonetFeatureDto): void {
-    const id = feature.properties.id;
+  protected focusEvent(event: GroupedEonetEvent): void {
+    const id = event.id;
     this.selectedEventId.set(id);
 
     const layer = this.layerByEventId.get(id);
@@ -134,7 +162,7 @@ export class EarthEventsComponent {
     }
   }
 
-  protected watchEvent(feature: EonetFeatureDto): void {
+  protected watchEvent(event: GroupedEonetEvent): void {
     if (!this.authStore.isAuthenticated()) {
       this.telemetryStatus.pushToast({
         severity: 'info',
@@ -145,9 +173,9 @@ export class EarthEventsComponent {
       return;
     }
 
-    const props = feature.properties;
+    const props = event.latest.properties;
     const categoryId = props.categories[0]?.id ?? 'general';
-    this.watchingId.set(props.id);
+    this.watchingId.set(event.id);
 
     this.telemetryApi
       .addWatchedEvent({
@@ -176,7 +204,11 @@ export class EarthEventsComponent {
     return colorForCategory(id);
   }
 
-  private renderFeaturesOnMap(items: EonetFeatureDto[]): void {
+  protected formatEventDate(date: string | null | undefined): string {
+    return formatUtcTimestamp(date);
+  }
+
+  private renderEventsOnMap(items: GroupedEonetEvent[]): void {
     const group = this.featureLayerGroup;
     if (!group) {
       return;
@@ -184,14 +216,25 @@ export class EarthEventsComponent {
     group.clearLayers();
     this.layerByEventId.clear();
 
-    for (const feature of items) {
+    for (const item of items) {
+      const feature = item.latest;
       const geometry = feature.geometry;
       if (!geometry) {
         continue;
       }
       const color = this.categoryColor(feature);
-      const popupHtml = buildPopupHtml(feature);
+      const popupHtml = buildPopupHtml(item);
       let layer: L.Layer | null = null;
+
+      if (item.trackCoords.length >= 2) {
+        L.polyline([...item.trackCoords], {
+          color,
+          weight: 1.75,
+          opacity: 0.52,
+          dashArray: '4 6',
+          interactive: false,
+        }).addTo(group);
+      }
 
       if (geometry.type === 'Point' && Array.isArray(geometry.coordinates)) {
         const coords = geometry.coordinates as number[];
@@ -201,9 +244,9 @@ export class EarthEventsComponent {
             color,
             weight: 2,
             fillColor: color,
-            fillOpacity: 0.65,
+            fillOpacity: 0.68,
           }).bindPopup(popupHtml);
-          marker.on('click', () => this.selectedEventId.set(feature.properties.id));
+          marker.on('click', () => this.selectedEventId.set(item.id));
           layer = marker;
         }
       } else if (geometry.type === 'Polygon') {
@@ -223,16 +266,72 @@ export class EarthEventsComponent {
             fillOpacity: 0.25,
           },
         }).bindPopup(popupHtml);
-        geoLayer.on('click', () => this.selectedEventId.set(feature.properties.id));
+        geoLayer.on('click', () => this.selectedEventId.set(item.id));
         layer = geoLayer;
       }
 
       if (layer) {
         layer.addTo(group);
-        this.layerByEventId.set(feature.properties.id, layer);
+        this.layerByEventId.set(item.id, layer);
       }
     }
   }
+}
+
+function deduplicateEonetFeatures(features: EonetFeatureDto[]): GroupedEonetEvent[] {
+  const byId = new Map<string, { feature: EonetFeatureDto; index: number; ts: number }[]>();
+
+  features.forEach((feature, index) => {
+    const id = feature.properties.id || `event-${index}`;
+    const parsedTs = feature.properties.date ? Date.parse(feature.properties.date) : Number.NaN;
+    const ts = Number.isNaN(parsedTs) ? Number.NEGATIVE_INFINITY : parsedTs;
+    const bucket = byId.get(id);
+    if (bucket) {
+      bucket.push({ feature, index, ts });
+    } else {
+      byId.set(id, [{ feature, index, ts }]);
+    }
+  });
+
+  const grouped: GroupedEonetEvent[] = [];
+
+  for (const [id, entries] of byId.entries()) {
+    entries.sort((a, b) => (a.ts === b.ts ? a.index - b.index : a.ts - b.ts));
+    const latestEntry = entries[entries.length - 1];
+
+    const trackCoords: [number, number][] = [];
+    for (const entry of entries) {
+      const geom = entry.feature.geometry;
+      if (geom?.type === 'Point' && Array.isArray(geom.coordinates)) {
+        const coords = geom.coordinates as number[];
+        if (coords.length >= 2) {
+          const lat = coords[1];
+          const lng = coords[0];
+          const prev = trackCoords[trackCoords.length - 1];
+          if (!prev || prev[0] !== lat || prev[1] !== lng) {
+            trackCoords.push([lat, lng]);
+          }
+        }
+      }
+    }
+
+    grouped.push({
+      id,
+      latest: latestEntry.feature,
+      observationCount: entries.length,
+      trackCoords,
+      latestTimestamp: latestEntry.ts,
+    });
+  }
+
+  grouped.sort((a, b) => {
+    if (a.latestTimestamp === b.latestTimestamp) {
+      return a.latest.properties.title.localeCompare(b.latest.properties.title);
+    }
+    return b.latestTimestamp - a.latestTimestamp;
+  });
+
+  return grouped;
 }
 
 function colorForCategory(categoryId: string): string {
@@ -248,16 +347,24 @@ function colorForCategory(categoryId: string): string {
   }
 }
 
-function buildPopupHtml(feature: EonetFeatureDto): string {
-  const props = feature.properties;
+function buildPopupHtml(event: GroupedEonetEvent): string {
+  const props = event.latest.properties;
   const cat = props.categories[0]?.title ?? 'Earth Event';
+  const updated = formatUtcTimestamp(props.date);
+  const trackLine =
+    event.observationCount > 1
+      ? ` &middot; ${event.observationCount} track pts`
+      : '';
   return `
-    <div style="min-width:190px;font-family:Inter,sans-serif;color:#F8FAFC;">
+    <div style="min-width:200px;font-family:Inter,sans-serif;color:#F8FAFC;">
       <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#38BDF8;">
-        ${escapeHtml(cat)} · ${escapeHtml(props.status || 'open')}
+        ${escapeHtml(cat)} &middot; ${escapeHtml(props.status || 'open')}
       </div>
       <div style="font-weight:600;margin-top:4px;color:#F8FAFC;">${escapeHtml(props.title)}</div>
-      <div style="font-size:11px;color:#94A3B8;margin-top:4px;font-family:JetBrains Mono,monospace;">
+      <div style="font-size:11px;color:#CBD5E1;margin-top:4px;font-family:JetBrains Mono,monospace;">
+        ${escapeHtml(updated)}${escapeHtml(trackLine)}
+      </div>
+      <div style="font-size:11px;color:#94A3B8;margin-top:2px;font-family:JetBrains Mono,monospace;">
         ID: ${escapeHtml(props.id)}
       </div>
     </div>

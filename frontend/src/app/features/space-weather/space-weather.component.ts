@@ -10,6 +10,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { SpaceWeatherEventDto, SpaceWeatherType } from '../../core/models/telemetry.models';
 import { TelemetryApiService } from '../../core/services/telemetry-api.service';
+import { formatUtcTimestamp } from '../../core/telemetry/retry-format.util';
 
 @Component({
   selector: 'app-space-weather',
@@ -45,8 +46,22 @@ export class SpaceWeatherComponent {
       }),
   });
 
+  protected readonly weatherEnvelope = computed(() =>
+    this.weatherResource.hasValue() ? (this.weatherResource.value() ?? null) : null
+  );
+
+  protected readonly streamWarnings = computed(() => this.weatherEnvelope()?.warnings ?? []);
+
+  protected readonly isDegraded = computed(
+    () => Boolean(this.weatherEnvelope()?.stale) || this.streamWarnings().length > 0
+  );
+
+  protected readonly flrUnavailable = computed(() =>
+    this.streamWarnings().some((warning) => warning.toUpperCase().startsWith('FLR'))
+  );
+
   protected readonly filteredEvents = computed(() => {
-    const events = this.weatherResource.value()?.data ?? [];
+    const events = this.weatherEnvelope()?.data ?? [];
     const allowed = new Set<string>(this.activeTypes());
     return events.filter((event) => allowed.has(event.type));
   });
@@ -68,7 +83,7 @@ export class SpaceWeatherComponent {
       (event) => event.type === 'FLR' && Boolean(event.classType)
     );
     if (flares.length === 0) {
-      return 'None';
+      return this.flrUnavailable() ? 'Unavailable' : 'None';
     }
     return flares.reduce((peak, current) =>
       flareScore(current.classType) > flareScore(peak.classType) ? current : peak
@@ -105,6 +120,41 @@ export class SpaceWeatherComponent {
 
   protected toggleAutoRefresh(): void {
     this.autoRefresh.update((v) => !v);
+  }
+
+  protected formatTimestamp(iso: string | null): string {
+    return formatUtcTimestamp(iso);
+  }
+
+  protected secondaryMetricLabel(event: SpaceWeatherEventDto): string {
+    if (event.type === 'CME') {
+      return 'SPEED / WIDTH';
+    }
+    if (event.type === 'GST') {
+      return 'WINDOW';
+    }
+    return 'END';
+  }
+
+  protected secondaryMetricValue(event: SpaceWeatherEventDto): string {
+    if (event.type === 'CME') {
+      const hasSpeed = event.cmeSpeedKms !== null && event.cmeSpeedKms !== undefined;
+      const hasAngle = event.cmeHalfAngleDeg !== null && event.cmeHalfAngleDeg !== undefined;
+      if (hasSpeed && hasAngle) {
+        return `${Math.round(event.cmeSpeedKms!)} km/s · ${Math.round(event.cmeHalfAngleDeg!)}°`;
+      }
+      if (hasSpeed) {
+        return `${Math.round(event.cmeSpeedKms!)} km/s`;
+      }
+      if (hasAngle) {
+        return `${Math.round(event.cmeHalfAngleDeg!)}° half-angle`;
+      }
+      return 'Point-in-time';
+    }
+    if (event.type === 'GST') {
+      return event.endTime ? formatUtcTimestamp(event.endTime) : 'Point-in-time';
+    }
+    return event.endTime ? formatUtcTimestamp(event.endTime) : 'Ongoing';
   }
 
   protected severityTier(event: SpaceWeatherEventDto): 'critical' | 'caution' | 'nominal' {

@@ -86,7 +86,13 @@ export class AsteroidsComponent {
     };
   });
 
-  protected readonly pagedData = computed(() => this.feedResource.value()?.data ?? null);
+  protected readonly pagedData = computed(() =>
+    this.feedResource.hasValue() ? (this.feedResource.value()?.data ?? null) : null
+  );
+
+  protected readonly detailData = computed(() =>
+    this.detailResource.hasValue() ? (this.detailResource.value()?.data ?? null) : null
+  );
 
   protected readonly visibleAsteroids = computed(() => {
     const items = this.pagedData()?.content ?? [];

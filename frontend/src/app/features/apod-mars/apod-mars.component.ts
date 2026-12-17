@@ -9,6 +9,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ApodDto, MarsGalleryDto, TelemetryEnvelope } from '../../core/models/telemetry.models';
+import { extractHttpErrorDetails } from '../../core/telemetry/retry-format.util';
 
 @Component({
   selector: 'app-apod-mars',
@@ -33,7 +34,14 @@ export class ApodMarsComponent {
     () => '/api/v1/mars/photos'
   );
 
-  protected readonly apodItem = computed(() => this.apodResource.value()?.data[0] ?? null);
+  protected readonly apodItem = computed(() =>
+    this.apodResource.hasValue() ? (this.apodResource.value()?.data[0] ?? null) : null
+  );
+
+  protected readonly apodError = computed(() => {
+    const err = this.apodResource.error();
+    return err ? extractHttpErrorDetails(err) : null;
+  });
 
   protected readonly displayImageUrl = computed(() => {
     const item = this.apodItem();
@@ -51,5 +59,12 @@ export class ApodMarsComponent {
     return this.sanitizer.bypassSecurityTrustResourceUrl(item.url);
   });
 
-  protected readonly marsGallery = computed(() => this.marsResource.value()?.data ?? null);
+  protected readonly marsGallery = computed(() =>
+    this.marsResource.hasValue() ? (this.marsResource.value()?.data ?? null) : null
+  );
+
+  protected readonly marsError = computed(() => {
+    const err = this.marsResource.error();
+    return err ? extractHttpErrorDetails(err) : null;
+  });
 }

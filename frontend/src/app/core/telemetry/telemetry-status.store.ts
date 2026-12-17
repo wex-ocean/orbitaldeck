@@ -2,7 +2,14 @@ import { Injectable, signal } from '@angular/core';
 import { TelemetryEnvelope } from '../models/telemetry.models';
 
 export type ToastSeverity = 'info' | 'warning' | 'error';
-export type ConnectionStatus = 'connecting' | 'live' | 'stale' | 'offline';
+export type ConnectionStatus =
+  | 'connecting'
+  | 'live'
+  | 'stale'
+  | 'rate_limited'
+  | 'degraded'
+  | 'offline';
+export type ProxyStatus = 'checking' | 'connected' | 'offline';
 
 export interface HudToast {
   id: number;
@@ -15,45 +22,68 @@ export interface HudToast {
 @Injectable({ providedIn: 'root' })
 export class TelemetryStatusStore {
   private readonly _status = signal<ConnectionStatus>('connecting');
+  private readonly _proxyStatus = signal<ProxyStatus>('checking');
   private readonly _isStale = signal(false);
   private readonly _lastSource = signal<string | null>(null);
   private readonly _lastUpdatedAt = signal<string | null>(null);
   private readonly _toasts = signal<HudToast[]>([]);
 
   private nextToastId = 1;
-  private lastStaleToastSource: string | null = null;
+  private lastStaleToastKey: string | null = null;
 
   readonly status = this._status.asReadonly();
+  readonly proxyStatus = this._proxyStatus.asReadonly();
   readonly isStale = this._isStale.asReadonly();
   readonly lastSource = this._lastSource.asReadonly();
   readonly lastUpdatedAt = this._lastUpdatedAt.asReadonly();
   readonly toasts = this._toasts.asReadonly();
 
   recordEnvelope<T>(envelope: TelemetryEnvelope<T>): void {
+    this._proxyStatus.set('connected');
     this._status.set(envelope.stale ? 'stale' : 'live');
     this._isStale.set(envelope.stale);
     this._lastSource.set(envelope.source);
     this._lastUpdatedAt.set(envelope.fetchedAt);
 
-    if (envelope.stale && this.lastStaleToastSource !== envelope.source) {
-      this.lastStaleToastSource = envelope.source;
-      this.pushToast({
-        severity: 'warning',
-        title: `Cached Snapshot Active (${envelope.source})`,
-        message: 'Live NASA telemetry is temporarily degraded. Serving latest PostgreSQL snapshot.',
-      });
-    } else if (!envelope.stale) {
-      this.lastStaleToastSource = null;
+    const warnings = envelope.warnings ?? [];
+    if (envelope.stale) {
+      const warningKey = `${envelope.source}:${warnings.join('|')}`;
+      if (this.lastStaleToastKey !== warningKey) {
+        this.lastStaleToastKey = warningKey;
+        this.pushToast({
+          severity: 'warning',
+          title: warnings.length > 0
+            ? `Partial Telemetry (${envelope.source})`
+            : `Cached Snapshot Active (${envelope.source})`,
+          message:
+            warnings.length > 0
+              ? warnings.join(' ')
+              : 'Live NASA telemetry is temporarily degraded. Serving latest PostgreSQL snapshot.',
+        });
+      }
+    } else {
+      this.lastStaleToastKey = null;
     }
   }
 
   markLive(): void {
-    if (this._status() === 'connecting' || this._status() === 'offline') {
+    this._proxyStatus.set('connected');
+    if (this._status() !== 'stale') {
       this._status.set('live');
     }
   }
 
+  markProxyConnected(): void {
+    this._proxyStatus.set('connected');
+  }
+
+  markDegraded(kind: 'rate_limited' | 'degraded'): void {
+    this._proxyStatus.set('connected');
+    this._status.set(kind);
+  }
+
   markOffline(): void {
+    this._proxyStatus.set('offline');
     this._status.set('offline');
     this._isStale.set(false);
   }

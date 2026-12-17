@@ -169,17 +169,11 @@
         <span class="rail-section-label">API Proxy</span>
         <div class="downlink-row">
           <span class="mono-metric">v1 / Same-origin</span>
-          @switch (telemetryStatus.status()) {
-            @case ('live') {
+          @switch (telemetryStatus.proxyStatus()) {
+            @case ('connected') {
               <span class="meta-line">
                 <span class="meta-dot meta-dot--live"></span>
                 Connected
-              </span>
-            }
-            @case ('stale') {
-              <span class="meta-line">
-                <span class="meta-dot meta-dot--warning"></span>
-                Stale
               </span>
             }
             @case ('offline') {
@@ -235,6 +229,18 @@
               Stale snapshot
             </span>
           }
+          @case ('rate_limited') {
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--warning"></span>
+              NASA quota limited
+            </span>
+          }
+          @case ('degraded') {
+            <span class="meta-line">
+              <span class="meta-dot meta-dot--warning"></span>
+              Upstream degraded
+            </span>
+          }
           @case ('offline') {
             <span class="meta-line">
               <span class="meta-dot meta-dot--alert"></span>
@@ -286,7 +292,7 @@
             <strong class="font-display">{{ toast.title }}</strong>
             @if (toast.retryAfter) {
               <span class="telemetry-badge telemetry-badge--stale">
-                Retry-After: {{ toast.retryAfter }}s
+                Retry in {{ toast.retryAfter }}
               </span>
             }
           </div>

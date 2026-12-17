@@ -59,23 +59,67 @@ public class TelemetrySnapshotScheduler {
     }
 
     private void refreshDonki(LocalDate today) {
+        String startDate = today.minusDays(7).toString();
+        String endDate = today.toString();
+
+        List<String> warnings = new java.util.ArrayList<>();
+        int successCount = 0;
+
+        List<Map<String, Object>> flr = List.of();
         try {
-            String startDate = today.minusDays(7).toString();
-            String endDate = today.toString();
-            List<Map<String, Object>> flr = nasaDonkiClient.getSolarFlares(startDate, endDate);
-            List<Map<String, Object>> cme = nasaDonkiClient.getCoronalMassEjections(startDate, endDate);
-            List<Map<String, Object>> gst = nasaDonkiClient.getGeomagneticStorms(startDate, endDate);
-
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("flr", flr != null ? flr : List.of());
-            payload.put("cme", cme != null ? cme : List.of());
-            payload.put("gst", gst != null ? gst : List.of());
-
-            snapshotService.saveSnapshot("DONKI", today, payload);
-            log.debug("Refreshed DONKI snapshot for {}", today);
+            List<Map<String, Object>> response = nasaDonkiClient.getSolarFlares(startDate, endDate);
+            if (response != null) {
+                flr = response;
+            }
+            successCount++;
         } catch (RuntimeException ex) {
-            log.warn("Scheduled DONKI snapshot refresh failed: {}", ex.getMessage());
+            log.warn("Scheduled DONKI FLR snapshot refresh failed: {}", ex.getMessage());
+            warnings.add("FLR stream unavailable (" + ex.getMessage() + ").");
         }
+
+        List<Map<String, Object>> cme = List.of();
+        try {
+            List<Map<String, Object>> response = nasaDonkiClient.getCoronalMassEjections(startDate, endDate);
+            if (response != null) {
+                cme = response;
+            }
+            successCount++;
+        } catch (RuntimeException ex) {
+            log.warn("Scheduled DONKI CME snapshot refresh failed: {}", ex.getMessage());
+            warnings.add("CME stream unavailable (" + ex.getMessage() + ").");
+        }
+
+        List<Map<String, Object>> gst = List.of();
+        try {
+            List<Map<String, Object>> response = nasaDonkiClient.getGeomagneticStorms(startDate, endDate);
+            if (response != null) {
+                gst = response;
+            }
+            successCount++;
+        } catch (RuntimeException ex) {
+            log.warn("Scheduled DONKI GST snapshot refresh failed: {}", ex.getMessage());
+            warnings.add("GST stream unavailable (" + ex.getMessage() + ").");
+        }
+
+        if (successCount == 0) {
+            return;
+        }
+
+        if (!warnings.isEmpty() && snapshotService.findLatestSnapshot("DONKI").isPresent()) {
+            log.debug("Skipping partial DONKI snapshot overwrite because an existing snapshot is present.");
+            return;
+        }
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("flr", flr);
+        payload.put("cme", cme);
+        payload.put("gst", gst);
+        if (!warnings.isEmpty()) {
+            payload.put("warnings", List.copyOf(warnings));
+        }
+
+        snapshotService.saveSnapshot("DONKI", today, payload);
+        log.debug("Refreshed DONKI snapshot for {}", today);
     }
 
     private void refreshEonet(LocalDate today) {
