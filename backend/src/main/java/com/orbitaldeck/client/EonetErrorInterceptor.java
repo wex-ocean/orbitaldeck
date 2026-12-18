@@ -34,7 +34,8 @@ public class EonetErrorInterceptor implements ClientHttpRequestInterceptor {
             long retryAfter = NasaApiClientInterceptor.parseRetryAfterSeconds(response.getHeaders());
             response.close();
             throw new UpstreamRateLimitException(
-                    "EONET API rate limit exceeded. Please retry after " + retryAfter + " seconds.",
+                    "EONET API quota reached. Try again in "
+                            + NasaApiClientInterceptor.formatRetryDuration(retryAfter) + ".",
                     retryAfter
             );
         }

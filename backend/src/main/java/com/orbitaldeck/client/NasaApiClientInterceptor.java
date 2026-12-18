@@ -53,7 +53,7 @@ public class NasaApiClientInterceptor implements ClientHttpRequestInterceptor {
             long retryAfter = parseRetryAfterSeconds(response.getHeaders());
             response.close();
             throw new UpstreamRateLimitException(
-                    "NASA API rate limit exceeded. Please retry after " + retryAfter + " seconds.",
+                    "NASA API quota reached. Try again in " + formatRetryDuration(retryAfter) + ".",
                     retryAfter
             );
         }
@@ -67,6 +67,22 @@ public class NasaApiClientInterceptor implements ClientHttpRequestInterceptor {
         }
 
         return response;
+    }
+
+    public static String formatRetryDuration(long retryAfterSeconds) {
+        long seconds = retryAfterSeconds > 0 ? retryAfterSeconds : DEFAULT_RETRY_AFTER_SECONDS;
+        if (seconds < 60) {
+            return seconds + "s";
+        }
+        if (seconds < 3600) {
+            long mins = seconds / 60;
+            long rem = seconds % 60;
+            return rem > 0 ? mins + "m " + rem + "s" : mins + "m";
+        }
+        long totalMinutes = Math.round(seconds / 60.0);
+        long hours = totalMinutes / 60;
+        long mins = totalMinutes % 60;
+        return mins > 0 ? hours + "h " + mins + "m" : hours + "h";
     }
 
     static long parseRetryAfterSeconds(HttpHeaders headers) {

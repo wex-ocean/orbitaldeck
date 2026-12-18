@@ -73,7 +73,40 @@ class NasaApiClientInterceptorTest {
 
         assertThatThrownBy(() -> interceptor.intercept(request, new byte[0], execution))
                 .isInstanceOf(UpstreamRateLimitException.class)
-                .satisfies(ex -> assertThat(((UpstreamRateLimitException) ex).getRetryAfterSeconds()).isEqualTo(42L));
+                .satisfies(ex -> {
+                    UpstreamRateLimitException rateEx = (UpstreamRateLimitException) ex;
+                    assertThat(rateEx.getRetryAfterSeconds()).isEqualTo(42L);
+                    assertThat(rateEx.getMessage()).isEqualTo("NASA API quota reached. Try again in 42s.");
+                });
+    }
+
+    @Test
+    void formatsLongRetryAfterDurationsWithoutRawSecondsInCopy() {
+        assertThat(NasaApiClientInterceptor.formatRetryDuration(18060L)).isEqualTo("5h 1m");
+        assertThat(NasaApiClientInterceptor.formatRetryDuration(60L)).isEqualTo("1m");
+        assertThat(NasaApiClientInterceptor.formatRetryDuration(42L)).isEqualTo("42s");
+
+        MockClientHttpRequest request = new MockClientHttpRequest(
+                HttpMethod.GET,
+                URI.create("https://api.nasa.gov/planetary/apod")
+        );
+        ClientHttpRequestExecution execution = (req, body) -> {
+            MockClientHttpResponse mockResponse = new MockClientHttpResponse(
+                    new byte[0],
+                    HttpStatus.TOO_MANY_REQUESTS
+            );
+            mockResponse.getHeaders().add(HttpHeaders.RETRY_AFTER, "18060");
+            return mockResponse;
+        };
+
+        assertThatThrownBy(() -> interceptor.intercept(request, new byte[0], execution))
+                .isInstanceOf(UpstreamRateLimitException.class)
+                .satisfies(ex -> {
+                    UpstreamRateLimitException rateEx = (UpstreamRateLimitException) ex;
+                    assertThat(rateEx.getRetryAfterSeconds()).isEqualTo(18060L);
+                    assertThat(rateEx.getMessage()).isEqualTo("NASA API quota reached. Try again in 5h 1m.");
+                    assertThat(rateEx.getMessage()).doesNotContain("18060");
+                });
     }
 
     @Test

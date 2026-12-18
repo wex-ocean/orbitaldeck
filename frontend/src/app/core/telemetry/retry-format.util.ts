@@ -70,15 +70,14 @@ export function extractHttpErrorDetails(err: unknown): ParsedHttpError {
   if (err instanceof HttpErrorResponse) {
     const problem =
       typeof err.error === 'object' && err.error !== null ? (err.error as ProblemDetail) : null;
-    const rawRetry =
+    const headerOrProblemRetry =
       err.headers.get('Retry-After') ??
       (problem?.retryAfter !== undefined && problem.retryAfter !== null
         ? String(problem.retryAfter)
         : null);
-    const retryAfterFormatted = formatRetryDuration(rawRetry);
 
     const fieldErrors = problem?.errors ? Object.values(problem.errors).join(' ') : '';
-    const detail =
+    const rawDetail =
       err.status === 0
         ? 'Backend API is unreachable. Verify the OrbitalDeck server is running.'
         : fieldErrors ||
@@ -89,16 +88,32 @@ export function extractHttpErrorDetails(err: unknown): ParsedHttpError {
     const title =
       err.status === 0 ? 'API Offline' : (problem?.title ?? `HTTP ${err.status || 'Network'} Error`);
 
+    const embeddedSecondsMatch = /\b(\d+)\s*seconds?\b/i.exec(rawDetail);
+    const effectiveRawRetry = headerOrProblemRetry ?? embeddedSecondsMatch?.[1] ?? null;
+    const retryAfterFormatted = formatRetryDuration(effectiveRawRetry);
+
     const isRateLimited =
-      Boolean(rawRetry) ||
-      title.toLowerCase().includes('rate limit') ||
-      detail.toLowerCase().includes('rate limit');
+      err.status === 429 ||
+      (err.status === 503 &&
+        (Boolean(effectiveRawRetry) ||
+          /rate limit|quota/i.test(title) ||
+          /rate limit|quota/i.test(rawDetail)));
+
+    let detail = rawDetail;
+    if (isRateLimited) {
+      const providerPrefix = rawDetail.trim().toUpperCase().startsWith('EONET') ? 'EONET' : 'NASA';
+      detail = retryAfterFormatted
+        ? `${providerPrefix} API quota reached. Try again in ${retryAfterFormatted}.`
+        : `${providerPrefix} API quota reached. Please try again later.`;
+    } else if (retryAfterFormatted && embeddedSecondsMatch) {
+      detail = rawDetail.replace(/\b\d+\s*seconds?\b/i, retryAfterFormatted);
+    }
 
     return {
       status: err.status,
       title,
       detail,
-      retryAfterRaw: rawRetry,
+      retryAfterRaw: effectiveRawRetry,
       retryAfterFormatted,
       isRateLimited,
     };

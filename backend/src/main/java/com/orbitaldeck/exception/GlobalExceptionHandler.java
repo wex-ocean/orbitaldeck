@@ -1,5 +1,6 @@
 package com.orbitaldeck.exception;
 
+import com.orbitaldeck.client.NasaApiClientInterceptor;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.servlet.http.HttpServletRequest;
@@ -183,11 +184,15 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
         long retryAfter = ex.getRetryAfterSeconds();
+        String formatted = NasaApiClientInterceptor.formatRetryDuration(retryAfter);
+        String detail = (ex.getMessage() != null && ex.getMessage().contains("Try again in"))
+                ? ex.getMessage()
+                : "NASA API quota reached. Try again in " + formatted + ".";
         ProblemDetail problem = buildProblemDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "urn:orbitaldeck:problem:upstream-rate-limited",
                 "Upstream Rate Limit Exceeded",
-                ex.getMessage(),
+                detail,
                 request
         );
         problem.setProperty("retryAfter", retryAfter);
@@ -201,16 +206,29 @@ public class GlobalExceptionHandler {
             HttpClientErrorException.TooManyRequests ex,
             HttpServletRequest request
     ) {
-        String retryAfterHeader = Optional.ofNullable(ex.getResponseHeaders())
+        long retrySeconds = DEFAULT_RETRY_AFTER_SECONDS;
+        String rawRetryAfter = Optional.ofNullable(ex.getResponseHeaders())
                 .map(headers -> headers.getFirst(HttpHeaders.RETRY_AFTER))
                 .filter(value -> !value.isBlank())
-                .orElse(String.valueOf(DEFAULT_RETRY_AFTER_SECONDS));
+                .orElse(null);
+        if (rawRetryAfter != null) {
+            try {
+                long parsed = Long.parseLong(rawRetryAfter.trim());
+                if (parsed > 0) {
+                    retrySeconds = parsed;
+                }
+            } catch (NumberFormatException ignored) {
+                retrySeconds = DEFAULT_RETRY_AFTER_SECONDS;
+            }
+        }
+        String retryAfterHeader = String.valueOf(retrySeconds);
 
         ProblemDetail problem = buildProblemDetail(
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "urn:orbitaldeck:problem:upstream-rate-limited",
                 "Upstream Rate Limit Exceeded",
-                "Upstream NASA API rate limit exceeded. Please retry later.",
+                "NASA API quota reached. Try again in "
+                        + NasaApiClientInterceptor.formatRetryDuration(retrySeconds) + ".",
                 request
         );
         problem.setProperty("retryAfter", retryAfterHeader);
@@ -244,7 +262,8 @@ public class GlobalExceptionHandler {
                 HttpStatus.SERVICE_UNAVAILABLE,
                 "urn:orbitaldeck:problem:rate-limiter-exhausted",
                 "Upstream Rate Limiter Exhausted",
-                "Local NASA API rate limit budget exhausted. Please retry shortly.",
+                "NASA API quota reached. Try again in "
+                        + NasaApiClientInterceptor.formatRetryDuration(DEFAULT_RETRY_AFTER_SECONDS) + ".",
                 request
         );
         problem.setProperty("retryAfter", DEFAULT_RETRY_AFTER_SECONDS);

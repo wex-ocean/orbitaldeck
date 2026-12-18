@@ -111,30 +111,117 @@
         <p>{{ gallery.notice }}</p>
       </div>
 
-      @if (gallery.epicImages.length === 0) {
+      @if (epicFrames().length === 0) {
         <div class="empty-state">
           <p>No EPIC natural imagery frames returned.</p>
         </div>
-      } @else {
-        <div class="epic-grid">
-          @for (frame of gallery.epicImages; track frame.identifier) {
-            <article class="hud-panel hud-panel--elevated epic-card">
+      } @else if (activeEpicFrame(); as activeFrame) {
+        <div class="epic-player">
+          <div class="epic-stage-frame">
+            @if (activeFrame.imageUrl) {
+              <img
+                [src]="activeFrame.imageUrl"
+                [alt]="activeFrame.caption || activeFrame.identifier"
+                class="epic-hero-image"
+              />
+            }
+            <div class="epic-stage-overlay">
+              <span class="mono-metric epic-frame-pill">
+                Frame {{ activeEpicIndex() + 1 }} / {{ epicFrames().length }}
+              </span>
+              <span class="mono-metric epic-time-pill">
+                {{ formatEpicTime(activeFrame.date) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="epic-controls-panel">
+            <div class="epic-telemetry-copy">
+              <span class="meta-line">DSCOVR / EPIC 24h Earth rotation sequence</span>
+              <h3>{{ activeFrame.identifier }}</h3>
+              <p>
+                {{ activeFrame.caption || 'DSCOVR EPIC Earth Natural Color Observation' }}
+              </p>
+            </div>
+
+            <div class="epic-playback-bar">
+              <button
+                type="button"
+                class="od-btn od-btn--primary"
+                [disabled]="epicFrames().length <= 1"
+                (click)="toggleEpicPlayback()"
+              >
+                {{ isPlayingEpic() ? 'Pause Rotation' : 'Play 24h Rotation' }}
+              </button>
+
+              <button
+                type="button"
+                class="od-btn"
+                [disabled]="epicFrames().length <= 1"
+                (click)="stepEpicFrame(-1)"
+                aria-label="Previous EPIC frame"
+              >
+                Prev
+              </button>
+
+              <button
+                type="button"
+                class="od-btn"
+                [disabled]="epicFrames().length <= 1"
+                (click)="stepEpicFrame(1)"
+                aria-label="Next EPIC frame"
+              >
+                Next
+              </button>
+
+              <span class="meta-line mono-metric epic-cadence">600ms / frame</span>
+            </div>
+
+            @if (epicFrames().length > 1) {
+              <div class="epic-scrubber-block">
+                <div class="scrubber-labels mono-metric">
+                  <span>{{ formatEpicClockOnly(epicFrames()[0]?.date) }} UTC</span>
+                  <span>
+                    Active: {{ formatEpicClockOnly(activeFrame.date) }} UTC
+                  </span>
+                  <span>
+                    {{ formatEpicClockOnly(epicFrames()[epicFrames().length - 1]?.date) }} UTC
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  class="epic-scrubber"
+                  [min]="0"
+                  [max]="epicFrames().length - 1"
+                  [value]="activeEpicIndex()"
+                  (input)="onScrubEpic($event)"
+                  aria-label="Scrub DSCOVR EPIC 24-hour Earth rotation frames"
+                />
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="epic-thumb-strip" role="listbox" aria-label="EPIC rotation frames">
+          @for (frame of epicFrames(); track frame.identifier; let i = $index) {
+            <button
+              type="button"
+              class="epic-thumb-btn"
+              [class.is-active]="activeEpicIndex() === i"
+              (click)="selectEpicFrame(i)"
+              [attr.aria-selected]="activeEpicIndex() === i"
+              [title]="formatEpicTime(frame.date)"
+            >
               @if (frame.imageUrl) {
                 <img
                   [src]="frame.imageUrl"
-                  [alt]="frame.caption || frame.identifier"
+                  [alt]="frame.identifier"
                   loading="lazy"
-                  class="epic-thumb"
+                  class="epic-mini-img"
                 />
               }
-              <div class="epic-meta">
-                <div class="epic-top">
-                  <span class="mono-metric epic-id">{{ frame.identifier }}</span>
-                  <span class="mono-metric epic-date">{{ frame.date }}</span>
-                </div>
-                <p>{{ frame.caption || 'DSCOVR EPIC Earth Natural Color Observation' }}</p>
-              </div>
-            </article>
+              <span class="mono-metric epic-mini-time">{{ formatEpicClockOnly(frame.date) }}</span>
+            </button>
           }
         </div>
       }
@@ -159,4 +246,148 @@
       </div>
     }
   </section>
+
+  <section class="hud-panel archive-section">
+    <header class="section-header">
+      <div>
+        <span class="meta-line">APOD deep-space sampler</span>
+        <h2>Recent Cosmic Archive</h2>
+      </div>
+      <button type="button" class="od-btn" (click)="loadArchive()">
+        {{ shouldFetchArchive() ? 'Refresh Archive' : 'Load Archive' }}
+      </button>
+    </header>
+
+    @if (!shouldFetchArchive()) {
+      <div class="archive-placeholder">
+        <p>
+          Six varied nebulae, galaxy, and deep-space Astronomy Picture of the Day cards will load
+          automatically once NASA API quota is available.
+        </p>
+        <button type="button" class="od-btn od-btn--primary" (click)="loadArchive()">
+          Load Archive Now
+        </button>
+      </div>
+    } @else if (archiveResource.isLoading()) {
+      <p class="loading-text mono-metric">Retrieving 6 cosmic archive frames...</p>
+    } @else if (archiveError(); as archErr) {
+      <div class="apod-error-card" role="alert">
+        <div class="apod-error-top">
+          <strong class="font-display">{{ archErr.title }}</strong>
+          @if (archErr.retryAfterFormatted) {
+            <span class="telemetry-badge telemetry-badge--stale">
+              Retry in {{ archErr.retryAfterFormatted }}
+            </span>
+          }
+        </div>
+        <p>{{ archErr.detail }}</p>
+        <div class="apod-error-actions">
+          <button type="button" class="od-btn od-btn--primary" (click)="loadArchive()">
+            Retry Archive
+          </button>
+        </div>
+      </div>
+    } @else if (archiveItems().length === 0) {
+      <div class="empty-state">
+        <p>No archived APOD items returned.</p>
+      </div>
+    } @else {
+      <div class="archive-grid">
+        @for (item of archiveItems(); track item.date + '-' + item.title) {
+          <button
+            type="button"
+            class="archive-card"
+            (click)="openPreview(item)"
+          >
+            <div class="archive-thumb-wrap">
+              @if (item.mediaType === 'video') {
+                <div class="archive-video-badge mono-metric">VIDEO</div>
+              } @else {
+                <img
+                  [src]="item.url"
+                  [alt]="item.title"
+                  loading="lazy"
+                  class="archive-thumb"
+                />
+              }
+            </div>
+            <div class="archive-card-body">
+              <span class="mono-metric archive-date">{{ item.date }}</span>
+              <h3>{{ item.title }}</h3>
+              <span class="archive-hint">Click to preview</span>
+            </div>
+          </button>
+        }
+      </div>
+    }
+  </section>
 </div>
+
+@if (previewApod(); as modalItem) {
+  <div class="preview-backdrop" (click)="closePreview()">
+    <section
+      class="hud-panel hud-panel--elevated preview-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="modalItem.title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="preview-header">
+        <div>
+          <div class="badge-row">
+            <span class="meta-line mono-metric">{{ modalItem.date }}</span>
+            <span class="meta-line">{{ modalItem.copyright }}</span>
+          </div>
+          <h2>{{ modalItem.title }}</h2>
+        </div>
+        <button
+          type="button"
+          class="od-btn"
+          aria-label="Close cosmic preview"
+          (click)="closePreview()"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="preview-media">
+        @if (modalItem.mediaType === 'video') {
+          @if (previewSafeVideoUrl(); as videoUrl) {
+            <iframe
+              [src]="videoUrl"
+              [title]="modalItem.title"
+              class="apod-video"
+              allowfullscreen
+            ></iframe>
+          } @else {
+            <a class="od-btn od-btn--primary" [href]="modalItem.url" target="_blank" rel="noopener">
+              Open External Video
+            </a>
+          }
+        } @else {
+          <img
+            [src]="modalItem.hdUrl || modalItem.url"
+            [alt]="modalItem.title"
+            class="preview-image"
+          />
+        }
+      </div>
+
+      <p class="preview-explanation">{{ modalItem.explanation }}</p>
+
+      <footer class="preview-footer">
+        <a
+          class="od-btn"
+          [href]="modalItem.hdUrl || modalItem.url"
+          target="_blank"
+          rel="noopener"
+        >
+          Open Original
+        </a>
+        <button type="button" class="od-btn od-btn--primary" (click)="closePreview()">
+          Close
+        </button>
+      </footer>
+    </section>
+  </div>
+}
