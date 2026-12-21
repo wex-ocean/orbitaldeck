@@ -166,14 +166,31 @@
 
     <div class="rail-footer">
       <div class="telemetry-card">
-        <span class="rail-section-label">API Proxy</span>
         <div class="downlink-row">
-          <span class="mono-metric">v1 / Same-origin</span>
-          @switch (telemetryStatus.proxyStatus()) {
-            @case ('connected') {
+          <span class="rail-section-label">API Status</span>
+          @switch (telemetryStatus.status()) {
+            @case ('live') {
               <span class="meta-line">
                 <span class="meta-dot meta-dot--live"></span>
-                Connected
+                Live
+              </span>
+            }
+            @case ('stale') {
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--warning"></span>
+                Stale
+              </span>
+            }
+            @case ('rate_limited') {
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--warning"></span>
+                Stale
+              </span>
+            }
+            @case ('degraded') {
+              <span class="meta-line">
+                <span class="meta-dot meta-dot--warning"></span>
+                Stale
               </span>
             }
             @case ('offline') {

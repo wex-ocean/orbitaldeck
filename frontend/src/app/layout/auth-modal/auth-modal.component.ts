@@ -401,7 +401,9 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       margin-top: 0.25rem;
 
       .od-btn--primary:disabled {
-        opacity: 0.6;
+        opacity: 0.78;
+        color: #f8fafc;
+        border-color: rgba(147, 197, 253, 0.34);
       }
     }
 

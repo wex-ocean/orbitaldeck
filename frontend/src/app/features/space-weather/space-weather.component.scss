@@ -144,6 +144,18 @@
   color: #94a3b8;
 }
 
+.quiet-sun-note {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.62rem 0.95rem;
+  border-radius: var(--od-radius-sm);
+  background: rgba(11, 11, 21, 0.78);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
 .timeline-list {
   display: flex;
   flex-direction: column;
@@ -242,6 +254,11 @@
   font-size: 0.66rem;
   color: #94a3b8;
   letter-spacing: 0.06em;
+}
+
+.metric-muted {
+  color: #94a3b8;
+  font-family: var(--od-font-sans);
 }
 
 .linked-chips {

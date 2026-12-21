@@ -146,7 +146,7 @@
     }
   </section>
 
-  <section class="workspace-split" [class.has-drawer]="selectedNeoId() !== null">
+  <section class="workspace-split">
     <div class="hud-panel table-panel">
       <div class="panel-header">
         <h2>Close-Approach Manifest</h2>
@@ -273,96 +273,124 @@
         }
       }
     </div>
-
-    @if (selectedNeoId(); as neoId) {
-      <aside class="hud-panel hud-panel--elevated detail-drawer" aria-label="Asteroid detail drawer">
-        <div class="drawer-header">
-          <div>
-            <span class="meta-line">Keplerian orbital elements</span>
-            <h3>NEO {{ neoId }}</h3>
-          </div>
-          <button type="button" class="od-btn" (click)="closeDetail()">✕</button>
-        </div>
-
-        @if (detailResource.isLoading()) {
-          <p class="drawer-loading mono-metric">Fetching Keplerian ephemeris...</p>
-        } @else if (detailResource.error()) {
-          <div class="empty-state">
-            <p>Unable to load Keplerian ephemeris for NEO {{ neoId }}.</p>
-            <button type="button" class="od-btn od-btn--primary" (click)="detailResource.reload()">
-              Retry Lookup
-            </button>
-          </div>
-        } @else if (detailData(); as detail) {
-          <div class="drawer-body">
-            <div class="drawer-title-row">
-              <div>
-                <h4>{{ detail.summary.name }}</h4>
-                <span class="mono-metric sub-metric">
-                  Orbit Class: {{ detail.orbitalData.orbitClassType || 'Unknown' }}
-                </span>
-              </div>
-              <button
-                type="button"
-                class="od-btn od-btn--primary"
-                (click)="openWatchlistModal(detail.summary)"
-              >
-                Add to Watchlist
-              </button>
-            </div>
-
-            <div class="orbital-grid">
-              <div class="orbital-stat">
-                <span>Orbital Period</span>
-                <strong class="mono-metric">
-                  {{ detail.orbitalData.orbitalPeriodDays || '—' }} d
-                </strong>
-              </div>
-              <div class="orbital-stat">
-                <span>Eccentricity</span>
-                <strong class="mono-metric">{{ detail.orbitalData.eccentricity || '—' }}</strong>
-              </div>
-              <div class="orbital-stat">
-                <span>Inclination</span>
-                <strong class="mono-metric">
-                  {{ detail.orbitalData.inclinationDeg || '—' }}°
-                </strong>
-              </div>
-              <div class="orbital-stat">
-                <span>Semi-Major Axis</span>
-                <strong class="mono-metric">
-                  {{ detail.orbitalData.semiMajorAxisAu || '—' }} AU
-                </strong>
-              </div>
-            </div>
-
-            @if (detail.orbitalData.orbitClassDescription) {
-              <p class="orbit-desc">{{ detail.orbitalData.orbitClassDescription }}</p>
-            }
-
-            <div class="approaches-section">
-              <h5>Close Approaches ({{ detail.closeApproaches.length }})</h5>
-              <div class="approaches-list">
-                @for (approach of detail.closeApproaches.slice(0, 6); track $index) {
-                  <div class="approach-row">
-                    <div>
-                      <strong class="mono-metric">{{ approach.closeApproachDate }}</strong>
-                      <span class="sub-metric"> · {{ approach.orbitingBody }}</span>
-                    </div>
-                    <div class="mono-metric approach-metrics">
-                      <span>{{ approach.lunarDistance | number: '1.2-2' }} LD</span>
-                      <span>{{ approach.relativeVelocityKmh | number: '1.0-0' }} km/h</span>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        }
-      </aside>
-    }
   </section>
 </div>
+
+@if (selectedNeoId(); as neoId) {
+  <div class="drawer-backdrop" (click)="closeDetail()"></div>
+  <aside
+    class="hud-panel hud-panel--elevated detail-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Asteroid detail drawer"
+  >
+    <div class="drawer-header">
+      <div>
+        <span class="meta-line">Keplerian orbital elements</span>
+        <h3>NEO {{ neoId }}</h3>
+      </div>
+      <button type="button" class="od-btn" aria-label="Close detail drawer" (click)="closeDetail()">✕</button>
+    </div>
+
+    @if (detailResource.isLoading()) {
+      <p class="drawer-loading mono-metric">Fetching Keplerian ephemeris...</p>
+    } @else if (detailResource.error()) {
+      <div class="empty-state">
+        <p>Unable to load Keplerian ephemeris for NEO {{ neoId }}.</p>
+        <button type="button" class="od-btn od-btn--primary" (click)="detailResource.reload()">
+          Retry Lookup
+        </button>
+      </div>
+    } @else if (detailData(); as detail) {
+      <div class="drawer-body">
+        <div class="drawer-title-row">
+          <div>
+            <h4>{{ detail.summary.name }}</h4>
+            <span class="mono-metric sub-metric">
+              Orbit Class: {{ detail.orbitalData.orbitClassType || 'Unknown' }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="od-btn od-btn--primary"
+            (click)="openWatchlistModal(detail.summary)"
+          >
+            Add to Watchlist
+          </button>
+        </div>
+
+        <div class="orbital-grid">
+          <div class="orbital-stat">
+            <span>Orbital Period</span>
+            <strong class="mono-metric">
+              {{ formatOrbitalMetric(detail.orbitalData.orbitalPeriodDays, 2, ' d') }}
+            </strong>
+          </div>
+          <div class="orbital-stat">
+            <span>Eccentricity</span>
+            <strong class="mono-metric">
+              {{ formatOrbitalMetric(detail.orbitalData.eccentricity, 4) }}
+            </strong>
+          </div>
+          <div class="orbital-stat">
+            <span>Inclination</span>
+            <strong class="mono-metric">
+              {{ formatOrbitalMetric(detail.orbitalData.inclinationDeg, 2, '°') }}
+            </strong>
+          </div>
+          <div class="orbital-stat">
+            <span>Semi-Major Axis</span>
+            <strong class="mono-metric">
+              {{ formatOrbitalMetric(detail.orbitalData.semiMajorAxisAu, 4, ' AU') }}
+            </strong>
+          </div>
+        </div>
+
+        @if (detail.orbitalData.orbitClassDescription) {
+          <p class="orbit-desc">{{ detail.orbitalData.orbitClassDescription }}</p>
+        }
+
+        <div class="approaches-section">
+          <div class="approaches-header">
+            <h5>Close Approaches ({{ detail.closeApproaches.length }})</h5>
+            <div class="approach-toggles" role="group" aria-label="Approach range filter">
+              <button
+                type="button"
+                class="od-btn approach-toggle"
+                [class.od-btn--primary]="approachFilter() === 'upcoming'"
+                (click)="approachFilter.set('upcoming')"
+              >
+                Upcoming
+              </button>
+              <button
+                type="button"
+                class="od-btn approach-toggle"
+                [class.od-btn--primary]="approachFilter() === 'all'"
+                (click)="approachFilter.set('all')"
+              >
+                All ({{ detail.closeApproaches.length }})
+              </button>
+            </div>
+          </div>
+          <div class="approaches-list" [class.is-scrollable]="approachFilter() === 'all'">
+            @for (approach of displayedApproaches(); track approach.closeApproachDate + '-' + approach.orbitingBody + '-' + $index) {
+              <div class="approach-row">
+                <div>
+                  <strong class="mono-metric">{{ approach.closeApproachDate }}</strong>
+                  <span class="sub-metric"> · {{ approach.orbitingBody }}</span>
+                </div>
+                <div class="mono-metric approach-metrics">
+                  <span>{{ approach.lunarDistance | number: '1.2-2' }} LD</span>
+                  <span>{{ approach.relativeVelocityKmh | number: '1.0-0' }} km/h</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </aside>
+}
 
 @if (watchlistModalTarget(); as target) {
   <div class="modal-backdrop" (click)="closeWatchlistModal()">

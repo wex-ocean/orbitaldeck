@@ -69,6 +69,19 @@
         <button
           type="button"
           class="od-btn"
+          [class.od-btn--primary]="isMay2024Preset()"
+          (click)="applyMay2024Preset()"
+        >
+          May 2024 Storm
+        </button>
+        @if (isMay2024Preset()) {
+          <button type="button" class="od-btn" (click)="resetRecentWindow()">
+            Last 7 Days
+          </button>
+        }
+        <button
+          type="button"
+          class="od-btn"
           [class.od-btn--primary]="autoRefresh()"
           (click)="toggleAutoRefresh()"
         >
@@ -102,6 +115,13 @@
       <span class="kpi-sub">Distinct NOAA sunspot regions</span>
     </article>
   </section>
+
+  @if (quietSunNote(); as note) {
+    <div class="quiet-sun-note" role="status">
+      <span class="meta-dot meta-dot--neutral"></span>
+      <span>{{ note }}</span>
+    </div>
+  }
 
   <section class="hud-panel timeline-panel">
     <header class="timeline-header">
@@ -150,7 +170,7 @@
 
             <div class="timeline-metrics mono-metric">
               <div>
-                <span class="metric-label">PEAK / START</span>
+                <span class="metric-label">{{ primaryTimeLabel(event) }}</span>
                 <span>{{ formatTimestamp(event.peakTime) }}</span>
               </div>
               <div>
@@ -159,7 +179,7 @@
               </div>
               <div>
                 <span class="metric-label">LOCATION</span>
-                <span>{{ event.sourceLocation || '—' }}</span>
+                <span [class.metric-muted]="!event.sourceLocation">{{ event.sourceLocation || 'Not reported' }}</span>
               </div>
               <div>
                 <span class="metric-label">ACTIVE REGION</span>

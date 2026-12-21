@@ -36,6 +36,7 @@
         >
           <option value="all">All Hazards</option>
           <option value="wildfires">Wildfires</option>
+          <option value="seaLakeIce">Sea &amp; Lake Ice</option>
           <option value="severeStorms">Severe Storms</option>
           <option value="volcanoes">Volcanoes</option>
         </select>
@@ -78,6 +79,19 @@
   <section class="map-workspace">
     <div class="hud-panel map-panel">
       <div #mapHost class="leaflet-host" aria-label="EONET Earth hazards map"></div>
+      <div class="map-legend" role="group" aria-label="Hazard category legend">
+        @for (item of legendItems; track item.id) {
+          <button
+            type="button"
+            class="legend-chip"
+            [class.is-active]="category() === item.id"
+            (click)="toggleLegendCategory(item.id)"
+          >
+            <span class="cat-dot" [style.background]="item.color"></span>
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     <aside class="hud-panel feed-panel" aria-label="Earth hazard feed">
@@ -101,7 +115,9 @@
         <div class="event-list">
           @for (event of groupedEvents(); track event.id) {
             <article
+              #eventCard
               class="event-card"
+              [attr.data-event-id]="event.id"
               [class.is-selected]="selectedEventId() === event.id"
               (click)="focusEvent(event)"
             >

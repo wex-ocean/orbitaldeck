@@ -54,11 +54,26 @@ export function formatRetryDuration(raw: string | number | null | undefined): st
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
+export function parseUtcMillis(raw: string | null | undefined): number {
+  if (!raw || !raw.trim()) {
+    return Number.NaN;
+  }
+  const trimmed = raw.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return Date.parse(`${trimmed}T00:00:00Z`);
+  }
+  const isoLike = trimmed.replace(/^(\d{4}-\d{2}-\d{2})\s+/, '$1T');
+  if (/^\d{4}-\d{2}-\d{2}T/.test(isoLike) && !/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(isoLike)) {
+    return Date.parse(`${isoLike}Z`);
+  }
+  return Date.parse(isoLike);
+}
+
 export function formatUtcTimestamp(iso: string | null | undefined): string {
   if (!iso || !iso.trim()) {
     return '—';
   }
-  const parsed = Date.parse(iso);
+  const parsed = parseUtcMillis(iso);
   if (Number.isNaN(parsed)) {
     return iso.trim();
   }

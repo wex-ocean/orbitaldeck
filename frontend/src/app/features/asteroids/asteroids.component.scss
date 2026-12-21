@@ -4,19 +4,19 @@
   gap: 1.25rem;
 
   > *:nth-child(1) {
-    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+    animation: odSectionEnter 460ms var(--ease-smooth) 0ms both;
   }
 
   > *:nth-child(2) {
-    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 55ms both;
+    animation: odSectionEnter 460ms var(--ease-smooth) 55ms both;
   }
 
   > *:nth-child(3) {
-    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 110ms both;
+    animation: odSectionEnter 460ms var(--ease-smooth) 110ms both;
   }
 
   > *:nth-child(4) {
-    animation: odSectionEnter 460ms cubic-bezier(0.16, 1, 0.3, 1) 165ms both;
+    animation: odSectionEnter 460ms var(--ease-smooth) 165ms both;
   }
 }
 
@@ -45,13 +45,11 @@
   margin-top: 0.45rem;
   font-size: 1.55rem;
   color: #f8fafc;
-  opacity: 1;
 }
 
 .panel-header h2 {
   font-size: 1.08rem;
   color: #f8fafc;
-  opacity: 1;
 }
 
 .panel-header p {
@@ -113,11 +111,8 @@
   background: rgba(11, 11, 21, 0.84);
   border-top: 2px solid #3b82f6;
   transition:
-    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 280ms var(--ease-smooth),
+    border-color 280ms var(--ease-smooth);
 
   &:hover {
     background: rgba(14, 14, 27, 0.92);
@@ -147,7 +142,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #f8fafc;
-  opacity: 1;
 }
 
 .kpi-sub {
@@ -187,26 +181,21 @@
 }
 
 .workspace-split {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: start;
-
-  &.has-drawer {
-    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
-  }
+  display: block;
 }
 
 .sort-pills,
 .row-actions,
 .pagination-actions,
-.modal-actions {
+.modal-actions,
+.approach-toggles {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
 
-.sort-pills .od-btn--primary {
+.sort-pills .od-btn--primary,
+.approach-toggle.od-btn--primary {
   background: #4f46e5;
   border-color: rgba(165, 180, 252, 0.4);
   box-shadow: none;
@@ -260,20 +249,13 @@
   tbody tr {
     cursor: pointer;
     transition:
-      background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-      border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-      box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+      background-color 260ms var(--ease-smooth),
+      box-shadow 260ms var(--ease-smooth);
 
-    &:hover {
-      background: rgba(56, 189, 248, 0.06);
-      box-shadow: inset 2px 0 0 #38bdf8;
-    }
-
+    &:hover,
     &:focus-visible {
       outline: none;
-      background: rgba(56, 189, 248, 0.08);
+      background: rgba(56, 189, 248, 0.07);
       box-shadow: inset 2px 0 0 #38bdf8;
     }
 
@@ -298,11 +280,9 @@
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 300ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 260ms var(--ease-smooth),
+    border-color 260ms var(--ease-smooth),
+    color 260ms var(--ease-smooth);
 
   &:hover:not(:disabled) {
     background: #171832;
@@ -320,7 +300,6 @@
 .obj-name {
   font-weight: 600;
   color: #f8fafc;
-  opacity: 1;
 }
 
 .obj-id,
@@ -351,15 +330,35 @@
   gap: 0.85rem;
 }
 
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  background: rgba(2, 2, 7, 0.72);
+  backdrop-filter: blur(4px);
+  animation: odBackdropIn 260ms var(--ease-smooth);
+}
+
 .detail-drawer {
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 1160;
+  height: 100dvh;
+  width: min(440px, 100vw);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  position: sticky;
-  top: 1rem;
-  background: var(--bg-elevated);
-  border-color: var(--border-accent);
-  animation: odDrawerIn 420ms var(--ease-smooth);
+  border-radius: 0;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1px solid var(--border-accent);
+  background: #0e0e1b;
+  box-shadow: -20px 0 56px rgba(0, 0, 0, 0.75);
+  animation: odDrawerIn 340ms var(--ease-smooth);
 
   h3 {
     margin-top: 0.45rem;
@@ -405,8 +404,10 @@
   }
 
   strong {
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     color: #38bdf8;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -417,16 +418,37 @@
   line-height: 1.5;
 }
 
-.approaches-section h5 {
-  margin: 0 0 0.55rem;
-  font-size: 0.84rem;
-  color: #94a3b8;
+.approaches-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  flex-wrap: wrap;
+
+  h5 {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #94a3b8;
+  }
+}
+
+.approach-toggle {
+  height: 26px;
+  padding: 0 0.55rem;
+  font-size: 0.72rem;
 }
 
 .approaches-list {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+
+  &.is-scrollable {
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 0.2rem;
+  }
 }
 
 .approach-row {
@@ -443,6 +465,7 @@
 
   strong {
     color: #f8fafc;
+    white-space: nowrap;
   }
 }
 
@@ -450,6 +473,8 @@
   display: flex;
   gap: 0.65rem;
   color: #38bdf8;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-backdrop {
@@ -461,7 +486,6 @@
   padding: 1rem;
   background: rgba(2, 2, 7, 0.86);
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   animation: odBackdropIn 320ms var(--ease-smooth);
 }
 
@@ -493,14 +517,4 @@
   color: #94a3b8;
   cursor: pointer;
   accent-color: var(--accent-indigo);
-}
-
-@media (max-width: 1120px) {
-  .workspace-split.has-drawer {
-    grid-template-columns: 1fr;
-  }
-
-  .detail-drawer {
-    position: static;
-  }
 }

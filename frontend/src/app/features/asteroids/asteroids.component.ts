@@ -16,6 +16,7 @@ import { AuthStore } from '../../core/auth/auth.store';
 import {
   AsteroidDetailDto,
   AsteroidSummaryDto,
+  CloseApproachDto,
   PagedResponse,
   TelemetryEnvelope,
 } from '../../core/models/telemetry.models';
@@ -28,6 +29,9 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
   templateUrl: './asteroids.component.html',
   styleUrl: './asteroids.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class AsteroidsComponent {
   private readonly telemetryApi = inject(TelemetryApiService);
@@ -93,6 +97,46 @@ export class AsteroidsComponent {
   protected readonly detailData = computed(() =>
     this.detailResource.hasValue() ? (this.detailResource.value()?.data ?? null) : null
   );
+
+  protected readonly approachFilter = signal<'upcoming' | 'all'>('upcoming');
+
+  protected readonly displayedApproaches = computed<CloseApproachDto[]>(() => {
+    const all = this.detailData()?.closeApproaches ?? [];
+    if (all.length === 0) {
+      return [];
+    }
+    const anchorDate = this.startDate() < this.todayUtc ? this.startDate() : this.todayUtc;
+    const isEarth = (a: CloseApproachDto) => (a.orbitingBody ?? '').toLowerCase() === 'earth';
+
+    if (this.approachFilter() === 'upcoming') {
+      const upcoming = all.filter((a) => a.closeApproachDate >= anchorDate);
+      if (upcoming.length > 0) {
+        return [...upcoming]
+          .sort((a, b) => {
+            const bodyDiff = Number(isEarth(b)) - Number(isEarth(a));
+            if (bodyDiff !== 0) {
+              return bodyDiff;
+            }
+            return a.closeApproachDate.localeCompare(b.closeApproachDate);
+          })
+          .slice(0, 8);
+      }
+      return [...all]
+        .sort((a, b) => b.closeApproachDate.localeCompare(a.closeApproachDate))
+        .slice(0, 8);
+    }
+
+    const todayMs = Date.parse(`${this.todayUtc}T00:00:00Z`);
+    return [...all].sort((a, b) => {
+      const bodyDiff = Number(isEarth(b)) - Number(isEarth(a));
+      if (bodyDiff !== 0) {
+        return bodyDiff;
+      }
+      const distA = Math.abs(Date.parse(`${a.closeApproachDate}T00:00:00Z`) - todayMs);
+      const distB = Math.abs(Date.parse(`${b.closeApproachDate}T00:00:00Z`) - todayMs);
+      return distA - distB;
+    });
+  });
 
   protected readonly visibleAsteroids = computed(() => {
     const items = this.pagedData()?.content ?? [];
@@ -294,11 +338,35 @@ export class AsteroidsComponent {
   }
 
   protected selectAsteroid(neoId: string): void {
+    this.approachFilter.set('upcoming');
     this.selectedNeoId.set(neoId);
   }
 
   protected closeDetail(): void {
     this.selectedNeoId.set(null);
+  }
+
+  protected onEscape(): void {
+    if (this.watchlistModalTarget()) {
+      this.closeWatchlistModal();
+    } else if (this.selectedNeoId()) {
+      this.closeDetail();
+    }
+  }
+
+  protected formatOrbitalMetric(
+    raw: string | null | undefined,
+    decimals: number,
+    unit = ''
+  ): string {
+    if (raw === null || raw === undefined || !raw.trim()) {
+      return '—';
+    }
+    const num = Number(raw.trim());
+    if (!Number.isFinite(num)) {
+      return '—';
+    }
+    return `${num.toFixed(decimals)}${unit}`;
   }
 
   protected onChartClick(event: ECElementEvent): void {

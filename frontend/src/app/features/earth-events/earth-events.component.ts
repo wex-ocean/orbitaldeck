@@ -10,6 +10,7 @@ import {
   inject,
   signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
@@ -20,10 +21,10 @@ import {
   TelemetryEnvelope,
 } from '../../core/models/telemetry.models';
 import { TelemetryApiService } from '../../core/services/telemetry-api.service';
-import { formatUtcTimestamp } from '../../core/telemetry/retry-format.util';
+import { formatUtcTimestamp, parseUtcMillis } from '../../core/telemetry/retry-format.util';
 import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.store';
 
-type CategoryFilter = 'all' | 'wildfires' | 'severeStorms' | 'volcanoes';
+type CategoryFilter = 'all' | 'wildfires' | 'seaLakeIce' | 'severeStorms' | 'volcanoes';
 type StatusFilter = 'open' | 'closed' | 'all';
 
 export interface GroupedEonetEvent {
@@ -48,6 +49,14 @@ export class EarthEventsComponent {
   protected readonly authStore = inject(AuthStore);
 
   private readonly mapHost = viewChild.required<ElementRef<HTMLDivElement>>('mapHost');
+  private readonly eventCardEls = viewChildren<ElementRef<HTMLElement>>('eventCard');
+
+  protected readonly legendItems: readonly { id: CategoryFilter; label: string; color: string }[] = [
+    { id: 'wildfires', label: 'Wildfires', color: '#F43F5E' },
+    { id: 'seaLakeIce', label: 'Sea & Lake Ice', color: '#8B5CF6' },
+    { id: 'severeStorms', label: 'Severe Storms', color: '#3B82F6' },
+    { id: 'volcanoes', label: 'Volcanoes', color: '#F59E0B' },
+  ];
 
   protected readonly category = signal<CategoryFilter>('all');
   protected readonly status = signal<StatusFilter>('open');
@@ -208,6 +217,23 @@ export class EarthEventsComponent {
     return formatUtcTimestamp(date);
   }
 
+  protected toggleLegendCategory(cat: CategoryFilter): void {
+    this.category.set(this.category() === cat ? 'all' : cat);
+  }
+
+  private selectEventFromMap(eventId: string): void {
+    this.selectedEventId.set(eventId);
+    if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    requestAnimationFrame(() => {
+      const target = this.eventCardEls().find(
+        (ref) => ref.nativeElement.dataset['eventId'] === eventId
+      )?.nativeElement;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+
   private renderEventsOnMap(items: GroupedEonetEvent[]): void {
     const group = this.featureLayerGroup;
     if (!group) {
@@ -246,7 +272,7 @@ export class EarthEventsComponent {
             fillColor: color,
             fillOpacity: 0.68,
           }).bindPopup(popupHtml);
-          marker.on('click', () => this.selectedEventId.set(item.id));
+          marker.on('click', () => this.selectEventFromMap(item.id));
           layer = marker;
         }
       } else if (geometry.type === 'Polygon') {
@@ -266,7 +292,7 @@ export class EarthEventsComponent {
             fillOpacity: 0.25,
           },
         }).bindPopup(popupHtml);
-        geoLayer.on('click', () => this.selectedEventId.set(item.id));
+        geoLayer.on('click', () => this.selectEventFromMap(item.id));
         layer = geoLayer;
       }
 
@@ -283,7 +309,7 @@ function deduplicateEonetFeatures(features: EonetFeatureDto[]): GroupedEonetEven
 
   features.forEach((feature, index) => {
     const id = feature.properties.id || `event-${index}`;
-    const parsedTs = feature.properties.date ? Date.parse(feature.properties.date) : Number.NaN;
+    const parsedTs = parseUtcMillis(feature.properties.date);
     const ts = Number.isNaN(parsedTs) ? Number.NEGATIVE_INFINITY : parsedTs;
     const bucket = byId.get(id);
     if (bucket) {
@@ -338,6 +364,8 @@ function colorForCategory(categoryId: string): string {
   switch (categoryId) {
     case 'wildfires':
       return '#F43F5E';
+    case 'seaLakeIce':
+      return '#8B5CF6';
     case 'severeStorms':
       return '#3B82F6';
     case 'volcanoes':
@@ -353,12 +381,12 @@ function buildPopupHtml(event: GroupedEonetEvent): string {
   const updated = formatUtcTimestamp(props.date);
   const trackLine =
     event.observationCount > 1
-      ? ` &middot; ${event.observationCount} track pts`
+      ? ` · ${event.observationCount} track pts`
       : '';
   return `
     <div style="min-width:200px;font-family:Inter,sans-serif;color:#F8FAFC;">
       <div style="font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#38BDF8;">
-        ${escapeHtml(cat)} &middot; ${escapeHtml(props.status || 'open')}
+        ${escapeHtml(cat)} · ${escapeHtml(props.status || 'open')}
       </div>
       <div style="font-weight:600;margin-top:4px;color:#F8FAFC;">${escapeHtml(props.title)}</div>
       <div style="font-size:11px;color:#CBD5E1;margin-top:4px;font-family:JetBrains Mono,monospace;">

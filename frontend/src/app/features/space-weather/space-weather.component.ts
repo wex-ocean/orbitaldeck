@@ -60,6 +60,31 @@ export class SpaceWeatherComponent {
     this.streamWarnings().some((warning) => warning.toUpperCase().startsWith('FLR'))
   );
 
+  protected readonly isMay2024Preset = computed(
+    () => this.startDate() === '2024-05-01' && this.endDate() === '2024-05-15'
+  );
+
+  protected readonly quietSunNote = computed<string | null>(() => {
+    if (this.weatherResource.isLoading() || this.weatherResource.error() || !this.weatherEnvelope()) {
+      return null;
+    }
+    const all = this.weatherEnvelope()?.data ?? [];
+    const flrCount = all.filter((event) => event.type === 'FLR').length;
+    const gstCount = all.filter((event) => event.type === 'GST').length;
+    const zeroFlr = flrCount === 0 && !this.flrUnavailable();
+    const zeroGst = gstCount === 0;
+    if (zeroFlr && zeroGst) {
+      return '0 solar flares and 0 geomagnetic storms recorded in this window.';
+    }
+    if (zeroFlr) {
+      return '0 solar flares recorded in this window.';
+    }
+    if (zeroGst) {
+      return '0 geomagnetic storms recorded in this window.';
+    }
+    return null;
+  });
+
   protected readonly filteredEvents = computed(() => {
     const events = this.weatherEnvelope()?.data ?? [];
     const allowed = new Set<string>(this.activeTypes());
@@ -124,6 +149,21 @@ export class SpaceWeatherComponent {
 
   protected formatTimestamp(iso: string | null): string {
     return formatUtcTimestamp(iso);
+  }
+
+  protected applyMay2024Preset(): void {
+    this.startDate.set('2024-05-01');
+    this.endDate.set('2024-05-15');
+    this.activeTypes.set(['FLR', 'CME', 'GST']);
+  }
+
+  protected resetRecentWindow(): void {
+    this.startDate.set(subtractDaysIso(this.todayUtc, 7));
+    this.endDate.set(this.todayUtc);
+  }
+
+  protected primaryTimeLabel(event: SpaceWeatherEventDto): string {
+    return event.type === 'CME' ? 'START TIME' : 'PEAK / START';
   }
 
   protected secondaryMetricLabel(event: SpaceWeatherEventDto): string {
