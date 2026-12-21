@@ -139,11 +139,17 @@ app:
   jwt:
     secret: ${JWT_SECRET:replace-with-256-bit-base64-secret-key}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  auth:
+    rate-limit:
+      enabled: ${APP_AUTH_RATE_LIMIT_ENABLED:true}
+      max-requests: ${APP_AUTH_RATE_LIMIT_MAX_REQUESTS:10}
+      window-seconds: ${APP_AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
   mars:
     provider: ${APP_MARS_PROVIDER:fallback}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   scheduling:
     enabled: ${APP_SCHEDULING_ENABLED:true}
+    alerts-enabled: ${APP_SCHEDULING_ALERTS_ENABLED:true}
     snapshot-refresh-ms: ${APP_SNAPSHOT_REFRESH_MS:3600000}
     snapshot-initial-delay-ms: ${APP_SNAPSHOT_INITIAL_DELAY_MS:3000}

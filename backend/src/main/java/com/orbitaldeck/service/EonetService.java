@@ -73,6 +73,9 @@ public class EonetService {
             return new TelemetryEnvelope<>(toFeatureCollection(cached), SOURCE_API, Instant.now(), false);
         }
 
+        boolean isUnfilteredSnapshot = normalizedCategory == null
+                && normalizedStatus == null
+                && normalizedBbox == null;
         LocalDate todayUtc = LocalDate.now(ZoneOffset.UTC);
         ResilientResult<Map<String, Object>> result = resilienceExecutor.executeEonetCall(
                 () -> {
@@ -82,7 +85,9 @@ public class EonetService {
                             effectiveDays,
                             normalizedBbox
                     );
-                    snapshotService.saveSnapshot(SOURCE_API, todayUtc, payload);
+                    if (isUnfilteredSnapshot || snapshotService.findLatestSnapshot(SOURCE_API).isEmpty()) {
+                        snapshotService.saveSnapshot(SOURCE_API, todayUtc, payload);
+                    }
                     return payload;
                 },
                 () -> snapshotService.findLatestSnapshot(SOURCE_API)

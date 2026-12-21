@@ -4,9 +4,23 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.orbitaldeck.auth.AuthResponse;
 import com.orbitaldeck.auth.LoginRequest;
 import com.orbitaldeck.auth.RegisterRequest;
+import com.orbitaldeck.auth.UserProfileDto;
+import com.orbitaldeck.domain.TelemetrySnapshot;
+import com.orbitaldeck.dto.AcknowledgeAllAlertsResponse;
+import com.orbitaldeck.dto.CreateWatchedEventRequest;
 import com.orbitaldeck.dto.CreateWatchlistAsteroidRequest;
+import com.orbitaldeck.dto.UpdateWatchlistAsteroidRequest;
+import com.orbitaldeck.dto.WatchedEventDto;
+import com.orbitaldeck.dto.WatchlistAlertDto;
+import com.orbitaldeck.dto.WatchlistAlertInboxDto;
 import com.orbitaldeck.dto.WatchlistAsteroidDto;
+import com.orbitaldeck.repository.AppUserRepository;
 import com.orbitaldeck.repository.TelemetrySnapshotRepository;
+import com.orbitaldeck.repository.WatchedEonetEventRepository;
+import com.orbitaldeck.repository.WatchlistAlertRepository;
+import com.orbitaldeck.repository.WatchlistAsteroidRepository;
+import com.orbitaldeck.security.AuthRateLimiter;
+import com.orbitaldeck.service.WatchlistAlertEvaluator;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +50,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -110,6 +125,24 @@ class OrbitalDeckIntegrationTest {
     @Autowired
     private TelemetrySnapshotRepository snapshotRepository;
 
+    @Autowired
+    private WatchlistAlertRepository alertRepository;
+
+    @Autowired
+    private WatchlistAsteroidRepository watchlistAsteroidRepository;
+
+    @Autowired
+    private WatchedEonetEventRepository watchedEonetEventRepository;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    @Autowired
+    private WatchlistAlertEvaluator watchlistAlertEvaluator;
+
+    @Autowired
+    private AuthRateLimiter authRateLimiter;
+
     private RestClient apiClient;
 
     @BeforeEach
@@ -123,7 +156,12 @@ class OrbitalDeckIntegrationTest {
             connection.serverCommands().flushDb();
         }
         circuitBreakerRegistry.getAllCircuitBreakers().forEach(CircuitBreaker::reset);
+        authRateLimiter.reset();
+        alertRepository.deleteAll();
+        watchlistAsteroidRepository.deleteAll();
+        watchedEonetEventRepository.deleteAll();
         snapshotRepository.deleteAll();
+        appUserRepository.deleteAll();
     }
 
     @Test
@@ -359,5 +397,204 @@ class OrbitalDeckIntegrationTest {
                 .retrieve()
                 .toBodilessEntity();
         assertThat(deleteResponse.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void enforcesAuthMePatchAlertEvaluationAndAuthRateLimitingEndToEnd() {
+        // 1. GET /api/v1/auth/me requires JWT and returns 401 ProblemDetail when unauthenticated
+        assertThatThrownBy(() -> apiClient.get()
+                .uri("/api/v1/auth/me")
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.Unauthorized.class)
+                .satisfies(ex -> {
+                    HttpClientErrorException unauthorized = (HttpClientErrorException) ex;
+                    ProblemDetail problem = unauthorized.getResponseBodyAs(ProblemDetail.class);
+                    assertThat(problem).isNotNull();
+                    assertThat(problem.getStatus()).isEqualTo(401);
+                });
+
+        AuthResponse alpha = Objects.requireNonNull(apiClient.post()
+                .uri("/api/v1/auth/register")
+                .header("X-Forwarded-For", "198.51.100.1")
+                .body(new RegisterRequest("me-alpha@orbitaldeck.space", "Password123!", "Alpha Operator"))
+                .retrieve()
+                .body(AuthResponse.class));
+
+        AuthResponse beta = Objects.requireNonNull(apiClient.post()
+                .uri("/api/v1/auth/register")
+                .header("X-Forwarded-For", "198.51.100.2")
+                .body(new RegisterRequest("me-beta@orbitaldeck.space", "Password123!", "Beta Operator"))
+                .retrieve()
+                .body(AuthResponse.class));
+
+        UserProfileDto profile = apiClient.get()
+                .uri("/api/v1/auth/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .body(UserProfileDto.class);
+        assertThat(profile).isNotNull();
+        assertThat(profile.userId()).isEqualTo(alpha.userId());
+        assertThat(profile.email()).isEqualTo("me-alpha@orbitaldeck.space");
+        assertThat(profile.displayName()).isEqualTo("Alpha Operator");
+        assertThat(profile.createdAt()).isNotNull();
+
+        // 2. PATCH /api/v1/watchlist/asteroids/{id} updates persisted fields, rejects empty body, blocks cross-user
+        WatchlistAsteroidDto watchedNeo = Objects.requireNonNull(apiClient.post()
+                .uri("/api/v1/watchlist/asteroids")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .body(new CreateWatchlistAsteroidRequest("3542519", "(2010 PK9)", new BigDecimal("2.0000"), false))
+                .retrieve()
+                .body(WatchlistAsteroidDto.class));
+
+        WatchlistAsteroidDto patchedNeo = apiClient.patch()
+                .uri("/api/v1/watchlist/asteroids/" + watchedNeo.id())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .body(new UpdateWatchlistAsteroidRequest(new BigDecimal("10.0000"), true))
+                .retrieve()
+                .body(WatchlistAsteroidDto.class);
+        assertThat(patchedNeo).isNotNull();
+        assertThat(patchedNeo.alertThresholdLunarDist()).isEqualByComparingTo("10.0000");
+        assertThat(patchedNeo.notifyOnHazardous()).isTrue();
+
+        assertThatThrownBy(() -> apiClient.patch()
+                .uri("/api/v1/watchlist/asteroids/" + watchedNeo.id())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .body(new UpdateWatchlistAsteroidRequest(null, null))
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.BadRequest.class);
+
+        assertThatThrownBy(() -> apiClient.patch()
+                .uri("/api/v1/watchlist/asteroids/" + watchedNeo.id())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + beta.token())
+                .body(new UpdateWatchlistAsteroidRequest(new BigDecimal("1.5000"), null))
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+
+        // 3. Zero-quota alert evaluation against persisted NEOWS + EONET snapshots with idempotent dedupe
+        WatchedEventDto watchedEvent = Objects.requireNonNull(apiClient.post()
+                .uri("/api/v1/watchlist/events")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .body(new CreateWatchedEventRequest("EONET_2736", "Iceberg B22A", "seaLakeIce", "open"))
+                .retrieve()
+                .body(WatchedEventDto.class));
+        assertThat(watchedEvent.lastSeenStatus()).isEqualTo("open");
+
+        snapshotRepository.save(new TelemetrySnapshot(
+                "NEOWS",
+                LocalDate.of(2026, 12, 21),
+                Map.of("near_earth_objects", Map.of(
+                        "2026-12-22", List.of(Map.of(
+                                "neo_reference_id", "3542519",
+                                "name", "(2010 PK9)",
+                                "is_potentially_hazardous_asteroid", true,
+                                "close_approach_data", List.of(Map.of(
+                                        "close_approach_date", "2026-12-22",
+                                        "orbiting_body", "Earth",
+                                        "miss_distance", Map.of("lunar", "4.25")
+                                ))
+                        ))
+                ))
+        ));
+        snapshotRepository.save(new TelemetrySnapshot(
+                "EONET",
+                LocalDate.of(2026, 12, 21),
+                Map.of(
+                        "type", "FeatureCollection",
+                        "features", List.of(Map.of(
+                                "type", "Feature",
+                                "properties", Map.of(
+                                        "id", "EONET_2736",
+                                        "title", "Iceberg B22A",
+                                        "closed", "2026-12-21T12:00:00Z"
+                                )
+                        ))
+                )
+        ));
+
+        int firstRun = watchlistAlertEvaluator.evaluateLatestSnapshots();
+        int secondRun = watchlistAlertEvaluator.evaluateLatestSnapshots();
+        assertThat(firstRun).isEqualTo(3);
+        assertThat(secondRun).isZero();
+
+        WatchlistAlertInboxDto inbox = Objects.requireNonNull(apiClient.get()
+                .uri("/api/v1/watchlist/alerts")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .body(WatchlistAlertInboxDto.class));
+        assertThat(inbox.alerts()).hasSize(3);
+        assertThat(inbox.unacknowledgedCount()).isEqualTo(3L);
+
+        WatchlistAlertDto firstAlert = inbox.alerts().getFirst();
+        assertThatThrownBy(() -> apiClient.patch()
+                .uri("/api/v1/watchlist/alerts/" + firstAlert.id() + "/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + beta.token())
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+
+        WatchlistAlertDto acked = Objects.requireNonNull(apiClient.patch()
+                .uri("/api/v1/watchlist/alerts/" + firstAlert.id() + "/acknowledge")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .body(WatchlistAlertDto.class));
+        assertThat(acked.acknowledged()).isTrue();
+
+        AcknowledgeAllAlertsResponse ackAll = Objects.requireNonNull(apiClient.post()
+                .uri("/api/v1/watchlist/alerts/acknowledge-all")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .body(AcknowledgeAllAlertsResponse.class));
+        assertThat(ackAll.updatedCount()).isEqualTo(2);
+
+        WatchlistAlertInboxDto unackedAfter = Objects.requireNonNull(apiClient.get()
+                .uri("/api/v1/watchlist/alerts?unacknowledgedOnly=true")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .body(WatchlistAlertInboxDto.class));
+        assertThat(unackedAfter.alerts()).isEmpty();
+        assertThat(unackedAfter.unacknowledgedCount()).isZero();
+
+        assertThatThrownBy(() -> apiClient.delete()
+                .uri("/api/v1/watchlist/alerts/" + firstAlert.id())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + beta.token())
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.NotFound.class);
+
+        ResponseEntity<Void> deletedAlert = apiClient.delete()
+                .uri("/api/v1/watchlist/alerts/" + firstAlert.id())
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + alpha.token())
+                .retrieve()
+                .toBodilessEntity();
+        assertThat(deletedAlert.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+
+        // 4. Per-IP auth rate limiting triggers 429 ProblemDetail + Retry-After on the 11th request
+        String throttledIp = "203.0.113.77";
+        for (int i = 0; i < 10; i++) {
+            assertThatThrownBy(() -> apiClient.post()
+                    .uri("/api/v1/auth/login")
+                    .header("X-Forwarded-For", throttledIp)
+                    .body(new LoginRequest("me-alpha@orbitaldeck.space", "WrongPassword!"))
+                    .retrieve()
+                    .toBodilessEntity())
+                    .isInstanceOf(HttpClientErrorException.Unauthorized.class);
+        }
+        assertThatThrownBy(() -> apiClient.post()
+                .uri("/api/v1/auth/login")
+                .header("X-Forwarded-For", throttledIp)
+                .body(new LoginRequest("me-alpha@orbitaldeck.space", "WrongPassword!"))
+                .retrieve()
+                .toBodilessEntity())
+                .isInstanceOf(HttpClientErrorException.TooManyRequests.class)
+                .satisfies(ex -> {
+                    HttpClientErrorException tooMany = (HttpClientErrorException) ex;
+                    assertThat(tooMany.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isNotBlank();
+                    ProblemDetail problem = tooMany.getResponseBodyAs(ProblemDetail.class);
+                    assertThat(problem).isNotNull();
+                    assertThat(problem.getStatus()).isEqualTo(429);
+                });
     }
 }

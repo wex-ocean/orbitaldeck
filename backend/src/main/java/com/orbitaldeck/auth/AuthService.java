@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -67,6 +68,23 @@ public class AuthService {
                 user.getId(),
                 user.getEmail(),
                 user.getDisplayName()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public UserProfileDto getCurrentUser(UUID userId) {
+        if (userId == null) {
+            throw new InvalidCredentialsException("Authenticated user session is invalid or expired.");
+        }
+        AppUser user = appUserRepository.findById(userId)
+                .orElseThrow(() -> new InvalidCredentialsException(
+                        "Authenticated user session is invalid or expired."
+                ));
+        return new UserProfileDto(
+                user.getId(),
+                user.getEmail(),
+                user.getDisplayName(),
+                user.getCreatedAt()
         );
     }
 

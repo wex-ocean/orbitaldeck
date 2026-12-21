@@ -178,6 +178,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
     }
 
+    @ExceptionHandler(AuthRateLimitException.class)
+    public ResponseEntity<ProblemDetail> handleAuthRateLimit(
+            AuthRateLimitException ex,
+            HttpServletRequest request
+    ) {
+        long retryAfter = ex.getRetryAfterSeconds();
+        ProblemDetail problem = buildProblemDetail(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "urn:orbitaldeck:problem:auth-rate-limited",
+                "Too Many Authentication Attempts",
+                ex.getMessage(),
+                request
+        );
+        problem.setProperty("retryAfter", retryAfter);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                .body(problem);
+    }
+
     @ExceptionHandler(UpstreamRateLimitException.class)
     public ResponseEntity<ProblemDetail> handleUpstreamRateLimit(
             UpstreamRateLimitException ex,

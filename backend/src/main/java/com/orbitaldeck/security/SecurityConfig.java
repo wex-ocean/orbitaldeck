@@ -33,15 +33,18 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AppProperties appProperties;
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(
+            AuthRateLimitFilter authRateLimitFilter,
             JwtAuthenticationFilter jwtAuthenticationFilter,
             AppProperties appProperties,
             ObjectMapper objectMapper
     ) {
+        this.authRateLimitFilter = authRateLimitFilter;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.appProperties = appProperties;
         this.objectMapper = objectMapper;
@@ -62,7 +65,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/v1/apod",
@@ -79,6 +83,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(authRateLimitFilter, JwtAuthenticationFilter.class)
                 .build();
     }
 

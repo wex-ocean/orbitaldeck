@@ -1,13 +1,22 @@
 package com.orbitaldeck.service;
 
+import com.orbitaldeck.domain.AlertSeverity;
+import com.orbitaldeck.domain.AlertType;
 import com.orbitaldeck.domain.AppUser;
+import com.orbitaldeck.domain.WatchlistAlert;
 import com.orbitaldeck.domain.WatchlistAsteroid;
+import com.orbitaldeck.dto.AcknowledgeAllAlertsResponse;
 import com.orbitaldeck.dto.CreateWatchlistAsteroidRequest;
+import com.orbitaldeck.dto.UpdateWatchlistAsteroidRequest;
+import com.orbitaldeck.dto.WatchlistAlertDto;
+import com.orbitaldeck.dto.WatchlistAlertInboxDto;
 import com.orbitaldeck.dto.WatchlistAsteroidDto;
+import com.orbitaldeck.exception.BadRequestException;
 import com.orbitaldeck.exception.DuplicateWatchlistItemException;
 import com.orbitaldeck.exception.ResourceNotFoundException;
 import com.orbitaldeck.repository.AppUserRepository;
 import com.orbitaldeck.repository.WatchedEonetEventRepository;
+import com.orbitaldeck.repository.WatchlistAlertRepository;
 import com.orbitaldeck.repository.WatchlistAsteroidRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +45,8 @@ class WatchlistServiceTest {
     private WatchlistAsteroidRepository watchlistAsteroidRepository;
     @Mock
     private WatchedEonetEventRepository watchedEonetEventRepository;
+    @Mock
+    private WatchlistAlertRepository watchlistAlertRepository;
 
     private WatchlistService watchlistService;
 
@@ -43,7 +55,8 @@ class WatchlistServiceTest {
         watchlistService = new WatchlistService(
                 appUserRepository,
                 watchlistAsteroidRepository,
-                watchedEonetEventRepository
+                watchedEonetEventRepository,
+                watchlistAlertRepository
         );
     }
 
@@ -103,5 +116,109 @@ class WatchlistServiceTest {
         watchlistService.deleteEvent(userId, itemId);
 
         verify(watchedEonetEventRepository).delete(event);
+    }
+
+    @Test
+    void updatesPartialAsteroidThresholdAndPreservesExistingToggle() {
+        UUID userId = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        AppUser user = new AppUser("user@orbitaldeck.space", "hash", "Observer");
+        user.setId(userId);
+        WatchlistAsteroid entity = new WatchlistAsteroid(
+                user, "3542519", "2010 PK9", new BigDecimal("5.0000"), true
+        );
+        entity.setId(itemId);
+        entity.setCreatedAt(Instant.now());
+
+        when(watchlistAsteroidRepository.findByIdAndUserId(itemId, userId)).thenReturn(Optional.of(entity));
+        when(watchlistAsteroidRepository.save(entity)).thenReturn(entity);
+
+        WatchlistAsteroidDto updated = watchlistService.updateAsteroid(
+                userId,
+                itemId,
+                new UpdateWatchlistAsteroidRequest(new BigDecimal("2.5000"), null)
+        );
+
+        assertThat(updated.alertThresholdLunarDist()).isEqualByComparingTo("2.5000");
+        assertThat(updated.notifyOnHazardous()).isTrue();
+    }
+
+    @Test
+    void rejectsEmptyPatchPayloadWithBadRequest() {
+        assertThatThrownBy(() -> watchlistService.updateAsteroid(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new UpdateWatchlistAsteroidRequest(null, null)
+        )).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void rejectsNonPositivePatchThresholdWithBadRequest() {
+        assertThatThrownBy(() -> watchlistService.updateAsteroid(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new UpdateWatchlistAsteroidRequest(BigDecimal.ZERO, null)
+        )).isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void rejectsUpdatingAnotherUsersAsteroidWithNotFound() {
+        UUID otherUserId = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        when(watchlistAsteroidRepository.findByIdAndUserId(itemId, otherUserId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> watchlistService.updateAsteroid(
+                otherUserId,
+                itemId,
+                new UpdateWatchlistAsteroidRequest(new BigDecimal("3.0000"), false)
+        )).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void managesAlertInboxOwnershipAcknowledgeAndDelete() {
+        UUID userId = UUID.randomUUID();
+        UUID otherUserId = UUID.randomUUID();
+        UUID alertId = UUID.randomUUID();
+        AppUser user = new AppUser("user@orbitaldeck.space", "hash", "Observer");
+        user.setId(userId);
+        WatchlistAlert alert = new WatchlistAlert(
+                user,
+                AlertType.ASTEROID_PROXIMITY,
+                AlertSeverity.WARNING,
+                "3542519",
+                "Close approach: (2010 PK9)",
+                "Passes at 4.25 LD",
+                "4.25 LD",
+                "10.00 LD",
+                "neo:3542519:prox:2026-12-22:10"
+        );
+        alert.setId(alertId);
+        alert.setCreatedAt(Instant.now());
+
+        when(watchlistAlertRepository.findAllByUserIdOrderByCreatedAtDesc(userId)).thenReturn(List.of(alert));
+        when(watchlistAlertRepository.countByUserIdAndAcknowledgedFalse(userId)).thenReturn(1L);
+
+        WatchlistAlertInboxDto inbox = watchlistService.listAlerts(userId, false);
+        assertThat(inbox.alerts()).hasSize(1);
+        assertThat(inbox.unacknowledgedCount()).isEqualTo(1L);
+
+        when(watchlistAlertRepository.findByIdAndUserId(alertId, otherUserId)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> watchlistService.acknowledgeAlert(otherUserId, alertId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> watchlistService.deleteAlert(otherUserId, alertId))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        when(watchlistAlertRepository.findByIdAndUserId(alertId, userId)).thenReturn(Optional.of(alert));
+        when(watchlistAlertRepository.save(alert)).thenReturn(alert);
+
+        WatchlistAlertDto acked = watchlistService.acknowledgeAlert(userId, alertId);
+        assertThat(acked.acknowledged()).isTrue();
+
+        when(watchlistAlertRepository.acknowledgeAllByUserId(userId)).thenReturn(2);
+        AcknowledgeAllAlertsResponse bulkResp = watchlistService.acknowledgeAllAlerts(userId);
+        assertThat(bulkResp.updatedCount()).isEqualTo(2);
+
+        watchlistService.deleteAlert(userId, alertId);
+        verify(watchlistAlertRepository).delete(alert);
     }
 }
