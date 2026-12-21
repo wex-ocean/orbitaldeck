@@ -74,6 +74,27 @@ public class TelemetryResilienceExecutor {
         return executeWithFallback(circuitBreakerName, guarded, fallbackSupplier);
     }
 
+    public <T> ResilientResult<T> executePublicUpstreamCall(
+            String circuitBreakerName,
+            Supplier<T> liveSupplier,
+            Supplier<Optional<SnapshotFallback<T>>> fallbackSupplier
+    ) {
+        CircuitBreaker circuitBreaker = circuitBreakerRegistry.circuitBreaker(circuitBreakerName);
+        Retry retry = retryRegistry.retry(UPSTREAM_RETRY);
+
+        Supplier<T> guarded = CircuitBreaker.decorateSupplier(
+                circuitBreaker,
+                Retry.decorateSupplier(retry, liveSupplier)
+        );
+
+        return executeWithFallback(circuitBreakerName, guarded, fallbackSupplier);
+    }
+
+    public <T> T runWithUpstreamRetry(Supplier<T> call) {
+        Retry retry = retryRegistry.retry(UPSTREAM_RETRY);
+        return Retry.decorateSupplier(retry, call).get();
+    }
+
     public <T> T runNasaRateLimitedWithRetry(Supplier<T> call) {
         Retry retry = retryRegistry.retry(UPSTREAM_RETRY);
         RateLimiter rateLimiter = rateLimiterRegistry.rateLimiter(NASA_RATE_LIMITER);
@@ -112,8 +133,12 @@ public class TelemetryResilienceExecutor {
                     && !(ex instanceof HttpClientErrorException.TooManyRequests)) {
                 throw ex;
             }
+            String detail = ex.getMessage();
+            if (detail != null && detail.endsWith(".")) {
+                detail = detail.substring(0, detail.length() - 1);
+            }
             log.warn("Upstream telemetry failure for {}: {}. Checking PostgreSQL snapshot fallback.",
-                    targetName, ex.getMessage());
+                    targetName, detail);
             Optional<SnapshotFallback<T>> fallback = fallbackSupplier.get();
             if (fallback.isPresent()) {
                 SnapshotFallback<T> snapshot = fallback.get();

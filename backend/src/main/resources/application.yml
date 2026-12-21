@@ -37,6 +37,14 @@ spring:
         base-url: https://api.nasa.gov
         connect-timeout: 5s
         read-timeout: 15s
+      donki:
+        base-url: https://ccmc.gsfc.nasa.gov/DONKI-API/get
+        connect-timeout: 5s
+        read-timeout: 15s
+      apod:
+        base-url: https://science.nasa.gov/wp-json/wp/v2
+        connect-timeout: 5s
+        read-timeout: 15s
       eonet:
         base-url: https://eonet.gsfc.nasa.gov
         connect-timeout: 5s
@@ -46,6 +54,14 @@ spring:
         base-url: ${spring.http.services.nasa.base-url}
         connect-timeout: ${spring.http.services.nasa.connect-timeout}
         read-timeout: ${spring.http.services.nasa.read-timeout}
+      donki:
+        base-url: ${spring.http.services.donki.base-url}
+        connect-timeout: ${spring.http.services.donki.connect-timeout}
+        read-timeout: ${spring.http.services.donki.read-timeout}
+      apod:
+        base-url: ${spring.http.services.apod.base-url}
+        connect-timeout: ${spring.http.services.apod.connect-timeout}
+        read-timeout: ${spring.http.services.apod.read-timeout}
       eonet:
         base-url: ${spring.http.services.eonet.base-url}
         connect-timeout: ${spring.http.services.eonet.connect-timeout}
@@ -99,6 +115,8 @@ resilience4j:
         waitDurationInOpenState: 30s
         permittedNumberOfCallsInHalfOpenState: 3
         ignoreExceptions:
+          - com.orbitaldeck.exception.UpstreamRateLimitException
+          - org.springframework.web.client.HttpClientErrorException$TooManyRequests
           - com.orbitaldeck.exception.BadRequestException
           - com.orbitaldeck.exception.ResourceNotFoundException
           - org.springframework.web.client.HttpClientErrorException$NotFound
@@ -128,4 +146,4 @@ app:
   scheduling:
     enabled: ${APP_SCHEDULING_ENABLED:true}
     snapshot-refresh-ms: ${APP_SNAPSHOT_REFRESH_MS:3600000}
-    snapshot-initial-delay-ms: ${APP_SNAPSHOT_INITIAL_DELAY_MS:60000}
+    snapshot-initial-delay-ms: ${APP_SNAPSHOT_INITIAL_DELAY_MS:3000}

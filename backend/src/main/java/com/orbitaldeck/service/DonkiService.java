@@ -162,7 +162,7 @@ public class DonkiService {
             Supplier<List<Map<String, Object>>> streamCall
     ) {
         try {
-            List<Map<String, Object>> result = resilienceExecutor.runNasaRateLimitedWithRetry(streamCall);
+            List<Map<String, Object>> result = resilienceExecutor.runWithUpstreamRetry(streamCall);
             return new StreamFetchResult(streamName, result != null ? result : List.of(), null, null);
         } catch (HttpClientErrorException.NotFound ex) {
             log.warn("DONKI {} stream returned 404 Not Found: {}", streamName, ex.getMessage());

@@ -10,9 +10,19 @@ import org.springframework.web.service.registry.ImportHttpServices;
         group = "nasa",
         types = {
                 NasaNeoClient.class,
-                NasaDonkiClient.class,
-                NasaApodClient.class,
                 NasaEpicClient.class
+        }
+)
+@ImportHttpServices(
+        group = "donki",
+        types = {
+                NasaDonkiClient.class
+        }
+)
+@ImportHttpServices(
+        group = "apod",
+        types = {
+                NasaApodClient.class
         }
 )
 @ImportHttpServices(
@@ -29,6 +39,20 @@ public class HttpClientsConfig {
     ) {
         return groups -> groups.filterByName("nasa")
                 .forEachClient((group, builder) -> builder.requestInterceptor(nasaApiClientInterceptor));
+    }
+
+    @Bean
+    public RestClientHttpServiceGroupConfigurer donkiHttpServiceGroupConfigurer() {
+        PublicUpstreamErrorInterceptor interceptor = new PublicUpstreamErrorInterceptor("DONKI");
+        return groups -> groups.filterByName("donki")
+                .forEachClient((group, builder) -> builder.requestInterceptor(interceptor));
+    }
+
+    @Bean
+    public RestClientHttpServiceGroupConfigurer apodHttpServiceGroupConfigurer() {
+        PublicUpstreamErrorInterceptor interceptor = new PublicUpstreamErrorInterceptor("APOD");
+        return groups -> groups.filterByName("apod")
+                .forEachClient((group, builder) -> builder.requestInterceptor(interceptor));
     }
 
     @Bean

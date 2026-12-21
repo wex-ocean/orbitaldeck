@@ -7,6 +7,8 @@ import com.orbitaldeck.auth.RegisterRequest;
 import com.orbitaldeck.dto.CreateWatchlistAsteroidRequest;
 import com.orbitaldeck.dto.WatchlistAsteroidDto;
 import com.orbitaldeck.repository.TelemetrySnapshotRepository;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -16,6 +18,8 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.redis.connection.RedisConnection;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -79,6 +83,10 @@ class OrbitalDeckIntegrationTest {
 
         registry.add("spring.http.services.nasa.base-url", nasaWireMock::baseUrl);
         registry.add("spring.http.serviceclient.nasa.base-url", nasaWireMock::baseUrl);
+        registry.add("spring.http.services.donki.base-url", nasaWireMock::baseUrl);
+        registry.add("spring.http.serviceclient.donki.base-url", nasaWireMock::baseUrl);
+        registry.add("spring.http.services.apod.base-url", nasaWireMock::baseUrl);
+        registry.add("spring.http.serviceclient.apod.base-url", nasaWireMock::baseUrl);
         registry.add("spring.http.services.eonet.base-url", eonetWireMock::baseUrl);
         registry.add("spring.http.serviceclient.eonet.base-url", eonetWireMock::baseUrl);
 
@@ -94,6 +102,12 @@ class OrbitalDeckIntegrationTest {
     private CacheManager cacheManager;
 
     @Autowired
+    private RedisConnectionFactory redisConnectionFactory;
+
+    @Autowired
+    private CircuitBreakerRegistry circuitBreakerRegistry;
+
+    @Autowired
     private TelemetrySnapshotRepository snapshotRepository;
 
     private RestClient apiClient;
@@ -105,12 +119,10 @@ class OrbitalDeckIntegrationTest {
                 .build();
         nasaWireMock.resetAll();
         eonetWireMock.resetAll();
-        cacheManager.getCacheNames().forEach(name -> {
-            Cache cache = cacheManager.getCache(name);
-            if (cache != null) {
-                cache.clear();
-            }
-        });
+        try (RedisConnection connection = redisConnectionFactory.getConnection()) {
+            connection.serverCommands().flushDb();
+        }
+        circuitBreakerRegistry.getAllCircuitBreakers().forEach(CircuitBreaker::reset);
         snapshotRepository.deleteAll();
     }
 
@@ -192,9 +204,11 @@ class OrbitalDeckIntegrationTest {
         eonetWireMock.verify(1, getRequestedFor(urlPathEqualTo("/api/v3/events/geojson"))
                 .withoutQueryParam("api_key"));
 
-        // Clear Redis and simulate NASA 429 -> must fall back to PostgreSQL telemetry_snapshots (stale: true)
+        // Delete key synchronously from Redis and simulate NASA 429 -> must fall back to PostgreSQL snapshot
         Cache neowsCache = Objects.requireNonNull(cacheManager.getCache("neows-feed-past"));
-        neowsCache.evict("2026-12-01:2026-12-02");
+        try (RedisConnection connection = redisConnectionFactory.getConnection()) {
+            connection.keyCommands().del("neows-feed-past::2026-12-01:2026-12-02".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
         assertThat(neowsCache.get("2026-12-01:2026-12-02")).isNull();
         nasaWireMock.resetMappings();
         nasaWireMock.stubFor(get(urlPathEqualTo("/neo/rest/v1/feed"))
@@ -211,35 +225,86 @@ class OrbitalDeckIntegrationTest {
     }
 
     @Test
-    void returns503ProblemDetailWithRetryAfterWhenUpstream429Or503HasNoSnapshot() {
-        nasaWireMock.stubFor(get(urlPathEqualTo("/planetary/apod"))
+    void returns503ProblemDetailWithRetryAfterWhenUpstream429Or503HasNoSnapshotAndKeepsCircuitClosedOn429() {
+        nasaWireMock.stubFor(get(urlPathEqualTo("/apod-basic/261201"))
                 .willReturn(aResponse()
                         .withStatus(429)
                         .withHeader(HttpHeaders.RETRY_AFTER, "45")));
 
-        assertThatThrownBy(() -> apiClient.get()
-                .uri("/api/v1/apod?date=2026-12-01")
-                .retrieve()
-                .toBodilessEntity())
-                .isInstanceOf(HttpServerErrorException.ServiceUnavailable.class)
-                .satisfies(ex -> {
-                    HttpServerErrorException serviceUnavailable = (HttpServerErrorException) ex;
-                    assertThat(serviceUnavailable.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER))
-                            .isEqualTo("45");
-                    ProblemDetail problem = serviceUnavailable.getResponseBodyAs(ProblemDetail.class);
-                    assertThat(problem).isNotNull();
-                    assertThat(problem.getStatus()).isEqualTo(503);
-                });
+        for (int i = 0; i < 6; i++) {
+            assertThatThrownBy(() -> apiClient.get()
+                    .uri("/api/v1/apod?date=2026-12-01")
+                    .retrieve()
+                    .toBodilessEntity())
+                    .isInstanceOf(HttpServerErrorException.ServiceUnavailable.class)
+                    .satisfies(ex -> {
+                        HttpServerErrorException serviceUnavailable = (HttpServerErrorException) ex;
+                        assertThat(serviceUnavailable.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER))
+                                .isEqualTo("45");
+                        ProblemDetail problem = serviceUnavailable.getResponseBodyAs(ProblemDetail.class);
+                        assertThat(problem).isNotNull();
+                        assertThat(problem.getStatus()).isEqualTo(503);
+                    });
+        }
+        assertThat(circuitBreakerRegistry.circuitBreaker("apod").getState())
+                .isEqualTo(CircuitBreaker.State.CLOSED);
+        nasaWireMock.verify(getRequestedFor(urlPathEqualTo("/apod-basic/261201"))
+                .withoutQueryParam("api_key"));
 
-        nasaWireMock.stubFor(get(urlPathEqualTo("/DONKI/FLR")).willReturn(aResponse().withStatus(503)));
-        nasaWireMock.stubFor(get(urlPathEqualTo("/DONKI/CME")).willReturn(aResponse().withStatus(503)));
-        nasaWireMock.stubFor(get(urlPathEqualTo("/DONKI/GST")).willReturn(aResponse().withStatus(503)));
+        nasaWireMock.stubFor(get(urlPathEqualTo("/FLR")).willReturn(aResponse().withStatus(503)));
+        nasaWireMock.stubFor(get(urlPathEqualTo("/CME")).willReturn(aResponse().withStatus(503)));
+        nasaWireMock.stubFor(get(urlPathEqualTo("/GST")).willReturn(aResponse().withStatus(503)));
 
         assertThatThrownBy(() -> apiClient.get()
                 .uri("/api/v1/space-weather?startDate=2026-12-01&endDate=2026-12-05")
                 .retrieve()
                 .toBodilessEntity())
                 .isInstanceOf(HttpServerErrorException.ServiceUnavailable.class);
+        nasaWireMock.verify(getRequestedFor(urlPathEqualTo("/FLR"))
+                .withoutQueryParam("api_key"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void fetchesApodBasicListPromotesHdUrlAndPersistsApodSnapshot() {
+        nasaWireMock.stubFor(get(urlPathEqualTo("/apod-basic"))
+                .withQueryParam("page", equalTo("1"))
+                .withQueryParam("per_page", equalTo("1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .withBody("""
+                                [
+                                  {
+                                    "date": "2026-12-21",
+                                    "title": "NGC 1365",
+                                    "explanation": "<strong>Explanation:</strong> Spiral galaxy.",
+                                    "media_type": "image",
+                                    "url": "https://science.nasa.gov/image-article/apod-2026-december-21-ngc-1365/",
+                                    "hdurl": "https://assets.science.nasa.gov/NGC1365.jpg",
+                                    "copyright": "<a href=\\"https://example.com\\">Test Author</a>"
+                                  }
+                                ]
+                                """)));
+
+        Map<String, Object> response = apiClient.get()
+                .uri("/api/v1/apod")
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {});
+
+        assertThat(response).containsEntry("stale", false);
+        assertThat(response).containsEntry("source", "APOD");
+        List<Map<String, Object>> items = (List<Map<String, Object>>) response.get("data");
+        assertThat(items).hasSize(1);
+        assertThat(items.getFirst())
+                .containsEntry("url", "https://assets.science.nasa.gov/NGC1365.jpg")
+                .containsEntry("hdUrl", "https://assets.science.nasa.gov/NGC1365.jpg")
+                .containsEntry("copyright", "Test Author")
+                .containsEntry("serviceVersion", "wp-v2");
+        assertThat(snapshotRepository.findAll())
+                .anyMatch(s -> "APOD".equals(s.getSourceApi()));
+        nasaWireMock.verify(getRequestedFor(urlPathEqualTo("/apod-basic"))
+                .withoutQueryParam("api_key"));
     }
 
     @Test

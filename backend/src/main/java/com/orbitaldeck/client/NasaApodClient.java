@@ -1,5 +1,6 @@
 package com.orbitaldeck.client;
 
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
@@ -10,9 +11,12 @@ import java.util.Map;
 @HttpExchange
 public interface NasaApodClient {
 
-    @GetExchange("/planetary/apod")
-    Map<String, Object> getApodByDate(@RequestParam(name = "date", required = false) String date);
+    @GetExchange("/apod-basic/{yyMMdd}")
+    Map<String, Object> getApodByCode(@PathVariable("yyMMdd") String yyMMdd);
 
-    @GetExchange("/planetary/apod")
-    List<Map<String, Object>> getApodByCount(@RequestParam("count") int count);
+    @GetExchange("/apod-basic")
+    List<Map<String, Object>> getRecentApods(
+            @RequestParam("page") int page,
+            @RequestParam("per_page") int perPage
+    );
 }

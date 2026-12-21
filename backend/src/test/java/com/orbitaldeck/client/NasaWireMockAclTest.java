@@ -59,8 +59,24 @@ class NasaWireMockAclTest {
                 .builderFor(RestClientAdapter.create(nasaRestClient))
                 .build();
         nasaNeoClient = nasaFactory.createClient(NasaNeoClient.class);
-        nasaApodClient = nasaFactory.createClient(NasaApodClient.class);
-        nasaDonkiClient = nasaFactory.createClient(NasaDonkiClient.class);
+
+        RestClient donkiRestClient = RestClient.builder()
+                .baseUrl(nasaServer.baseUrl())
+                .requestInterceptor(new PublicUpstreamErrorInterceptor("DONKI"))
+                .build();
+        nasaDonkiClient = HttpServiceProxyFactory
+                .builderFor(RestClientAdapter.create(donkiRestClient))
+                .build()
+                .createClient(NasaDonkiClient.class);
+
+        RestClient apodRestClient = RestClient.builder()
+                .baseUrl(nasaServer.baseUrl())
+                .requestInterceptor(new PublicUpstreamErrorInterceptor("APOD"))
+                .build();
+        nasaApodClient = HttpServiceProxyFactory
+                .builderFor(RestClientAdapter.create(apodRestClient))
+                .build()
+                .createClient(NasaApodClient.class);
 
         RestClient eonetRestClient = RestClient.builder()
                 .baseUrl(eonetServer.baseUrl())
@@ -117,16 +133,16 @@ class NasaWireMockAclTest {
     }
 
     @Test
-    void translatesWireMock429And503Responses() {
-        nasaServer.stubFor(get(urlPathEqualTo("/planetary/apod"))
+    void translatesWireMock429And503ResponsesWithoutApiKeyOnPublicUpstreams() {
+        nasaServer.stubFor(get(urlPathEqualTo("/apod-basic/261201"))
                 .willReturn(aResponse()
                         .withStatus(429)
                         .withHeader(HttpHeaders.RETRY_AFTER, "45")));
 
-        nasaServer.stubFor(get(urlPathEqualTo("/DONKI/FLR"))
+        nasaServer.stubFor(get(urlPathEqualTo("/FLR"))
                 .willReturn(aResponse().withStatus(503)));
 
-        assertThatThrownBy(() -> nasaApodClient.getApodByDate("2026-12-01"))
+        assertThatThrownBy(() -> nasaApodClient.getApodByCode("261201"))
                 .isInstanceOf(UpstreamRateLimitException.class)
                 .satisfies(ex -> assertThat(((UpstreamRateLimitException) ex).getRetryAfterSeconds())
                         .isEqualTo(45L));
@@ -135,6 +151,11 @@ class NasaWireMockAclTest {
                 .isInstanceOf(UpstreamServiceException.class)
                 .satisfies(ex -> assertThat(((UpstreamServiceException) ex).getUpstreamStatus())
                         .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+
+        nasaServer.verify(getRequestedFor(urlPathEqualTo("/apod-basic/261201"))
+                .withoutQueryParam("api_key"));
+        nasaServer.verify(getRequestedFor(urlPathEqualTo("/FLR"))
+                .withoutQueryParam("api_key"));
     }
 
     @Test

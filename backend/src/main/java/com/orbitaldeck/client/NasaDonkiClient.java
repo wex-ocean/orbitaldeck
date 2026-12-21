@@ -10,19 +10,19 @@ import java.util.Map;
 @HttpExchange
 public interface NasaDonkiClient {
 
-    @GetExchange("/DONKI/FLR")
+    @GetExchange("/FLR")
     List<Map<String, Object>> getSolarFlares(
             @RequestParam(name = "startDate", required = false) String startDate,
             @RequestParam(name = "endDate", required = false) String endDate
     );
 
-    @GetExchange("/DONKI/CME")
+    @GetExchange("/CME")
     List<Map<String, Object>> getCoronalMassEjections(
             @RequestParam(name = "startDate", required = false) String startDate,
             @RequestParam(name = "endDate", required = false) String endDate
     );
 
-    @GetExchange("/DONKI/GST")
+    @GetExchange("/GST")
     List<Map<String, Object>> getGeomagneticStorms(
             @RequestParam(name = "startDate", required = false) String startDate,
             @RequestParam(name = "endDate", required = false) String endDate

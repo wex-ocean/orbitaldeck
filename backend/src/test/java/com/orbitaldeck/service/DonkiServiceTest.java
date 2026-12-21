@@ -142,6 +142,23 @@ class DonkiServiceTest {
     }
 
     @Test
+    void returnsStaleFalseWhenStreamsReturnEmptyArrays() {
+        LocalDate start = LocalDate.of(2026, 12, 10);
+        LocalDate end = LocalDate.of(2026, 12, 17);
+        when(cacheHelper.get(any(), any(), any())).thenReturn(Optional.empty());
+
+        when(nasaDonkiClient.getSolarFlares("2026-12-10", "2026-12-17")).thenReturn(List.of());
+        when(nasaDonkiClient.getCoronalMassEjections("2026-12-10", "2026-12-17")).thenReturn(List.of());
+        when(nasaDonkiClient.getGeomagneticStorms("2026-12-10", "2026-12-17")).thenReturn(List.of());
+
+        TelemetryEnvelope<List<SpaceWeatherEventDto>> envelope = donkiService.getSpaceWeather(start, end);
+
+        assertThat(envelope.stale()).isFalse();
+        assertThat(envelope.warnings()).isEmpty();
+        assertThat(envelope.data()).isEmpty();
+    }
+
+    @Test
     void throwsWhenAllDonkiStreamsFailAndNoSnapshotExists() {
         LocalDate start = LocalDate.of(2026, 12, 1);
         LocalDate end = LocalDate.of(2026, 12, 5);

@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -55,7 +56,7 @@ public class EonetService {
         }
 
         String normalizedCategory = blankToNull(category);
-        String normalizedStatus = blankToNull(status);
+        String normalizedStatus = normalizeStatus(status);
         String normalizedBbox = blankToNull(bbox);
         Integer effectiveDays = days != null ? days : 30;
 
@@ -147,6 +148,14 @@ public class EonetService {
         );
 
         return new EonetFeatureDto(featureType, geometry, properties);
+    }
+
+    private static String normalizeStatus(String value) {
+        String normalized = blankToNull(value);
+        if (normalized == null || "all".equalsIgnoreCase(normalized)) {
+            return null;
+        }
+        return normalized.toLowerCase(Locale.ROOT);
     }
 
     private static String blankToNull(String value) {
