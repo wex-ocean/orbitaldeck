@@ -1,50 +1,59 @@
 # OrbitalDeck
 
-OrbitalDeck is a full-stack space mission telemetry and exploration observatory built as a monorepo with a **Spring Boot 4** Anti-Corruption Layer (ACL) backend, a **Zoneless Angular 22** mission-control SPA, **PostgreSQL 17** persistence, **Redis 7** caching, and an **Nginx 1.27** same-origin reverse proxy.
+OrbitalDeck is a full-stack space mission telemetry and observation platform built as a monorepo with a **Spring Boot 4** Anti-Corruption Layer (ACL) backend, a **Zoneless Angular 22** observatory SPA, **PostgreSQL 17** persistence, **Redis 7** caching, and an **Nginx 1.27** same-origin reverse proxy.
 
 ## Overview
 
-OrbitalDeck aggregates live NASA Open APIs and Earth observation feeds behind a resilient backend gateway so operators can explore real-time space telemetry without exposing API keys or hitting upstream quota failures:
+OrbitalDeck unifies live NASA and Earth observation feeds behind a resilient backend gateway so users can inspect space telemetry without exposing API keys to the browser or cascading upstream quota failures:
 
-- **Near-Earth Asteroids (NeoWs)**: 7-day close-approach radar with search debouncing, hazardous filtering, sorting, pagination, Apache ECharts scatter visualization, Keplerian orbital detail drawer, and personal watchlist thresholds.
-- **Space Weather Monitor (DONKI)**: Concurrent virtual-thread fan-out across Solar Flares (`FLR`), Coronal Mass Ejections (`CME`), and Geomagnetic Storms (`GST`) with severity classification and linked event chains.
-- **Earth Hazards Observatory (EONET v3)**: Interactive dark-canvas Leaflet GeoJSON map rendering live `Point` and `Polygon` natural events (wildfires, severe storms, volcanoes) synced with a watchable event feed.
-- **Cosmic Imagery (APOD & Mars Archive Fallback)**: Astronomy Picture of the Day HD/video viewer alongside a Mars Imagery Gateway serving active NASA EPIC full-disc Earth natural imagery under `ARCHIVED_FALLBACK`.
-- **Operator Watchlist**: Stateless JWT-protected personal tracking lists for asteroids and EONET hazards stored in PostgreSQL.
+- **Near-Earth Asteroids (NeoWs)**: 7-day close-approach radar with debounced search, hazardous filtering, sorting, pagination, interactive scatter visualization (`ngx-echarts`), right-side floating Keplerian detail overlay drawer (`Upcoming` / `All` close approaches), and watchlist alert tracking.
+- **Space Weather Monitor (DONKI)**: Concurrent virtual-thread fan-out across Solar Flares (`FLR`), Coronal Mass Ejections (`CME`), and Geomagnetic Storms (`GST`) via NASA CCMC's direct keyless API, with quiet-sun status notes, a `"May 2024 Storm"` preset (`2024-05-01` → `2024-05-15`), partial-failure warnings, and linked event chains.
+- **Earth Hazards Observatory (EONET v3)**: Dark-canvas **Leaflet** map on **Esri World Dark Gray Canvas** tiles rendering deduplicated GeoJSON tracks (`Point`, `Polygon`, and historical trajectory polylines), clickable category legend, synced marker-to-card selection, and event watching.
+- **Cosmic Imagery (APOD & EPIC Earth Player)**: Astronomy Picture of the Day powered by `science.nasa.gov`'s keyless `wp-v2/apod-basic` API (`hdurl` image promotion + HTML stripping) with a 6-card **Recent Cosmic Archive**, paired with an interactive **DSCOVR/EPIC 24h Earth rotation player** under `ARCHIVED_FALLBACK`.
+- **Operator Watchlist & Zero-Quota Alerts Inbox**: Stateless JWT authentication (`GET /api/v1/auth/me` startup session validation + per-IP sliding-window brute-force rate limiting returning RFC 9457 `429`), asteroid threshold editing (`PATCH`), a zero-quota background `WatchlistAlertEvaluator`, unread sidebar counter badge, and severity-tiered Alerts Inbox (`CRITICAL`, `WARNING`, `INFO`).
 
 ## Tech Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Backend** | Java 25 LTS (Virtual Threads enabled), Spring Boot 4.2, Spring WebMVC, Declarative `@HttpExchange` RestClient (`@ImportHttpServices`), Spring Data JPA + Hibernate 7, Flyway, Spring Data Redis, Spring Security 7 (HMAC-SHA256 JWT via JJWT), Springdoc OpenAPI / Swagger UI, Spring Boot Actuator |
-| **Resilience** | Resilience4j (`RateLimiter`, `Retry`, `CircuitBreaker`), PostgreSQL `JSONB` `telemetry_snapshots` fallback, RFC 9457 `ProblemDetail` (`application/problem+json`) |
-| **Frontend** | Zoneless Angular 22 (`provideZonelessChangeDetection()`, `OnPush`, Signals, `httpResource`, `rxResource`, `linkedSignal`, `debounced`), Apache ECharts (`ngx-echarts`), Leaflet (`leaflet`) |
-| **Data & Edge** | PostgreSQL 17 (`postgres:17-alpine`), Redis 7 AOF (`redis:7-alpine`), Nginx 1.27 (`nginx:1.27-alpine`), Docker Compose |
-| **Testing** | JUnit 6, Mockito, WireMock 3.13, Testcontainers 2 (PostgreSQL 17 + Redis 7), Vitest |
+| **Backend** | Java 25 LTS (Virtual Threads enabled), Spring Boot 4.2, Spring WebMVC, Declarative `@HttpExchange` RestClient (`@ImportHttpServices`), Spring Data JPA + Hibernate 7 (`ddl-auto: validate`), Flyway (`V1__init.sql`, `V2__alerts.sql`), Spring Data Redis, Spring Security 7 (HMAC-SHA256 JWT via JJWT 0.12.6), Springdoc OpenAPI 3.2, Spring Boot Actuator |
+| **Resilience** | Resilience4j 2.4 (`RateLimiter`, `Retry`, `CircuitBreaker` with `429` excluded from breaker tripping), PostgreSQL `JSONB` `telemetry_snapshots` fallback, UTF-8 RFC 9457 `ProblemDetail` (`application/problem+json;charset=UTF-8`) |
+| **Frontend** | Zoneless Angular 22 (`provideZonelessChangeDetection()`, `OnPush`, Signals, `httpResource`, `rxResource`, `linkedSignal`, `withViewTransitions`), Apache ECharts (`ngx-echarts`), Leaflet (`leaflet`) |
+| **Data & Edge** | PostgreSQL 17 (`postgres:17-alpine`), Redis 7 AOF (`redis:7-alpine`), Nginx 1.27 (`nginx:1.27-alpine`), Docker Compose (local + `docker-compose.prod.yml` overlay) |
+| **Testing & CI** | JUnit, Mockito, WireMock 3.13, Testcontainers 2 (PostgreSQL 17 + Redis 7), Vitest 5, GitHub Actions CI |
 
-## Architecture & Resilience Highlights
+## Architecture & Upstream Integrations
 
 ```text
 Browser ──► http://localhost:80 (Nginx 1.27)
               ├── /       ──► Zoneless Angular 22 SPA (/usr/share/nginx/html)
               └── /api/   ──► http://backend:8080/api/ (Spring Boot 4 + Virtual Threads)
-                                ├── Redis 7 AOF      (Dataset-specific TTL cache)
-                                ├── PostgreSQL 17    (Users, Watchlists, JSONB Snapshots)
-                                └── NASA ACL Clients (@HttpExchange + Resilience4j)
-                                      ├── nasa group  ──► https://api.nasa.gov (?api_key=...)
-                                      └── eonet group ──► https://eonet.gsfc.nasa.gov (unauthenticated)
+                                ├── Redis 7 AOF       (Dataset-specific TTL cache)
+                                ├── PostgreSQL 17     (Users, Watchlists, Alerts, JSONB Snapshots)
+                                │     └── WatchlistAlertEvaluator (zero-quota snapshot evaluation)
+                                └── Isolated @HttpExchange Client Groups + Resilience4j
+                                      ├── nasa  ──► https://api.nasa.gov (?api_key=...)
+                                      ├── donki ──► https://ccmc.gsfc.nasa.gov/DONKI-API/get (keyless)
+                                      ├── apod  ──► https://science.nasa.gov/wp-json/wp/v2 (keyless)
+                                      └── eonet ──► https://eonet.gsfc.nasa.gov (keyless)
 ```
 
-### NASA Anti-Corruption Layer & Group Isolation
-- **`nasa` HTTP service group** (`NasaApodClient`, `NasaNeoClient`, `NasaDonkiClient`, `NasaEpicClient`): Protected by `NasaApiClientInterceptor`, which appends `?api_key=${NASA_API_KEY}` to every outbound request and translates `429` (`Retry-After`) into `UpstreamRateLimitException` and `5xx` into `UpstreamServiceException`.
-- **`eonet` HTTP service group** (`EonetClient`): Protected by `EonetErrorInterceptor` without injecting `api_key`, keeping EONET v3 calls unauthenticated.
-- **Virtual-Thread Fan-Out**: `DonkiService` uses `Executors.newVirtualThreadPerTaskExecutor()` to concurrently fetch `/DONKI/FLR`, `/DONKI/CME`, and `/DONKI/GST` while respecting the shared NASA rate-limit budget.
+### Upstream Provider Matrix
+
+| Integration | Client Group | Base URL | Auth | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **NeoWs Asteroids** | `nasa` | `https://api.nasa.gov` | `?api_key=` | Feeds + orbital details (`NasaApiClientInterceptor`) |
+| **EPIC Earth Fallback** | `nasa` | `https://api.nasa.gov` | `?api_key=` | Served behind `MarsImageryGateway` (`ARCHIVED_FALLBACK`) |
+| **DONKI Space Weather** | `donki` | `https://ccmc.gsfc.nasa.gov/DONKI-API/get` | Keyless | Concurrent virtual-thread fan-out (`FLR`, `CME`, `GST`) |
+| **APOD Imagery** | `apod` | `https://science.nasa.gov/wp-json/wp/v2` | Keyless | `/apod-basic` with `hdurl` image guard + HTML stripping |
+| **EONET v3 Hazards** | `eonet` | `https://eonet.gsfc.nasa.gov` | Keyless | GeoJSON `FeatureCollection`; unfiltered snapshots preserved for alerts |
+| **Map Basemap Tiles** | Browser | `server.arcgisonline.com` | Keyless | Esri World Dark Gray Canvas + Reference labels |
 
 ### Redis Caching TTL Policy
 
 | Cache Name | Dataset | TTL |
 | :--- | :--- | :--- |
-| `apod-today` | APOD (current date / random count) | `6h` |
+| `apod-today` | APOD (current date / archive count) | `6h` |
 | `apod-historical` | APOD (historical dates) | `24h` |
 | `neows-feed-active` | NeoWs feed (active/upcoming window) | `4h` |
 | `neows-feed-past` | NeoWs feed (past date window) | `24h` |
@@ -53,127 +62,181 @@ Browser ──► http://localhost:80 (Nginx 1.27)
 | `eonet` | EONET v3 GeoJSON events | `15m` |
 | `epic` | NASA EPIC natural imagery | `6h` |
 
-### Resilience4j + PostgreSQL Snapshot Fallback
-- **Rate Limiting**: `20` requests/minute (`nasaApi`) on outbound `api.nasa.gov` calls.
-- **Retry**: Up to `3` attempts (`500ms` wait) for transient `5xx` and network errors only — explicitly excluding `429`, `404`, and `410`.
-- **Circuit Breakers & Fallback**: Per-integration circuit breakers (`apod`, `neows`, `donki`, `epic`, `eonet`) fall back to the latest PostgreSQL `telemetry_snapshots` (`JSONB`) row and flag `TelemetryEnvelope.stale = true` in the response (surfacing a `STALE SNAPSHOT` indicator in the HUD). When no snapshot exists, `GlobalExceptionHandler` returns RFC 9457 `503 ProblemDetail` with `Retry-After` headers.
-- **Scheduled Snapshot Refresh**: `TelemetrySnapshotScheduler` periodically refreshes `NEOWS`, `DONKI`, and `EONET` snapshots in PostgreSQL.
+### Database Schema, Zero-Quota Alerts & Resilience
+- **Flyway Migrations**:
+  - `V1__init.sql`: `app_users`, `watchlist_asteroids`, `watched_eonet_events`, `telemetry_snapshots` (`JSONB` unique per `(source_api, snapshot_date)`).
+  - `V2__alerts.sql`: `watchlist_alerts` with unique `(user_id, dedupe_key)` and inbox index `(user_id, acknowledged, created_at DESC)`.
+- **Zero-Quota `WatchlistAlertEvaluator`**: Triggered by `TelemetrySnapshotScheduler` after refreshing `NEOWS` and unfiltered `EONET` snapshots. Evaluates asteroid proximity (`WARNING`, or `CRITICAL` at `<= 1.0 LD`), hazardous flags (`CRITICAL`), and EONET `open`/`closed` transitions (`INFO`/`WARNING`) strictly against persisted PostgreSQL snapshots—consuming **zero** extra NASA API calls.
+- **Fault Tolerance**:
+  - `RateLimiter` (`nasaApi`): `20` requests/minute on outbound `api.nasa.gov` calls.
+  - `Retry`: up to `3` attempts (`500ms` wait) on transient `5xx`/network errors only.
+  - `CircuitBreaker`: `UpstreamRateLimitException` and HTTP `429` are explicitly **excluded** from circuit-breaker failure counts so quota errors fall back to snapshots (`stale: true`) or return `503 ProblemDetail` with `Retry-After` without tripping the breaker open.
+- **Auth Hardening**:
+  - `GET /api/v1/auth/me` validates active JWT sessions against PostgreSQL; the frontend clears stale `401` sessions silently on startup.
+  - Per-IP sliding-window `AuthRateLimitFilter` protects `POST /api/v1/auth/login` and `/register`, returning UTF-8 RFC 9457 `429 Too Many Requests` with `Retry-After` (default: `10` requests / `60s`).
 
-### Mars Imagery Port (`ARCHIVED_FALLBACK`)
-- `MarsImageryGateway` decouples the `/api/v1/mars/photos` contract from the underlying provider via `APP_MARS_PROVIDER`.
-- The default `FallbackMarsImageryGateway` (`fallback`) reports `providerStatus: "ARCHIVED_FALLBACK"` with a deprecation notice for NASA's archived Mars Rover Photos API and serves active NASA EPIC Earth natural imagery.
-
-## Quick Start
+## Quick Start (Local Docker Compose)
 
 ### 1. Configure Environment
 
-PowerShell:
 ```powershell
+# PowerShell
 Copy-Item .env.example .env
 ```
 
-Bash / zsh:
 ```bash
+# Bash / zsh
 cp .env.example .env
 ```
 
-Update `JWT_SECRET` (256-bit Base64 secret) and `NASA_API_KEY` (defaults to `DEMO_KEY`) in `.env`.
+Set a strong 256-bit Base64 `JWT_SECRET`, a strong `POSTGRES_PASSWORD`, and your `NASA_API_KEY` (defaults to `DEMO_KEY` for quick trials, though a free key from https://api.nasa.gov is strongly recommended for NeoWs/EPIC).
 
-### 2. Run the Full Stack with Docker Compose
+### 2. Start the Stack
 
 ```bash
 docker compose up --build -d
-```
-
-Verify all 4 services (`postgres`, `redis`, `backend`, `nginx`) are healthy:
-
-```bash
 docker compose ps
 ```
 
+Local ports bind to `127.0.0.1` for `postgres` (`${POSTGRES_HOST_PORT:-5432}` — set `POSTGRES_HOST_PORT=5433` if a local PostgreSQL service already occupies `5432`), `redis` (`6379`), and `backend` (`8080`), while `nginx` serves the full app on port `80`:
+
 - **OrbitalDeck Web UI**: http://localhost
-- **Swagger UI / OpenAPI**: http://localhost:8080/swagger-ui.html
-- **Backend Health**: http://localhost:8080/actuator/health
+- **Swagger UI / OpenAPI**: http://127.0.0.1:8080/swagger-ui.html (enabled in local dev, disabled in `prod`)
+- **Backend Health**: http://127.0.0.1:8080/actuator/health
 
-### 3. Local Development & Verification
+## Local Development & Automated Testing
 
-Start PostgreSQL and Redis only:
+Start PostgreSQL and Redis only when developing directly on the host:
 
 ```bash
 docker compose up -d postgres redis
 ```
 
-Run backend tests (unit, WireMock ACL, and Testcontainers integration suite when Docker is running) and frontend build:
-
 ```bash
-# Backend (from backend/)
-./mvnw test
+# Backend (from backend/) — runs 43 tests (unit, WireMock ACL, Testcontainers PG17 + Redis 7)
+./mvnw -B test          # Linux / macOS
+.\mvnw.cmd -B test      # Windows PowerShell
 
 # Frontend (from frontend/)
-npm install
-npm start       # Dev server on http://localhost:4200 with /api proxy to :8080
-npm run build   # Production bundle
+npm ci
+npm start               # Dev server on http://localhost:4200 with /api proxy to :8080
+npm run build           # Production bundle
+npx ng test --watch=false   # Runs 11 Vitest unit tests
+```
+
+### Continuous Integration (`.github/workflows/ci.yml`)
+Every push to `main` and every pull request runs 3 parallel jobs on `ubuntu-latest`:
+1. **`backend-test`**: Java 25 (`temurin`) + Maven cache running `./mvnw -B test` (unit, WireMock, and Testcontainers).
+2. **`frontend-ci`**: Node 22 + npm cache running `npm ci`, `npm run build`, and `npx ng test --watch=false`.
+3. **`compose-validate`**: Validates both `docker-compose.yml` and the `docker-compose.prod.yml` overlay syntax.
+
+## Production / AWS EC2 Deployment (2 GB RAM)
+
+The `docker-compose.prod.yml` overlay activates the `prod` Spring profile (`SPRINGDOC_ENABLED=false`, quiet security/SQL logs, `show-details: never` on health), drops host port publishing for `postgres`, `redis`, and `backend` (`ports: !reset []`), enforces `restart: unless-stopped`, and caps memory cleanly for a 2 GB RAM VM:
+
+| Service | `mem_limit` | Host Ports in Prod | Notes |
+| :--- | :--- | :--- | :--- |
+| `postgres` | `384m` | None (internal network) | Persistent `pgdata` volume |
+| `redis` | `192m` | None (internal network) | `--appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru` |
+| `backend` | `768m` | None (internal network) | `SPRING_PROFILES_ACTIVE=prod`, `-Xms256m -Xmx512m` |
+| `nginx` | `128m` | `80:80` | Reverse-proxies `/api/` to `backend:8080` |
+
+### AWS Security Group Ports
+- `22/tcp`: SSH (restrict to your IP)
+- `80/tcp`: HTTP (redirect to HTTPS when TLS is configured)
+- `443/tcp`: HTTPS (terminate TLS with Certbot/Caddy/ALB in front of Nginx)
+
+### Production `.env` Checklist & Launch
+1. Set a unique `POSTGRES_PASSWORD`, a cryptographically random 256-bit Base64 `JWT_SECRET`, and a personal `NASA_API_KEY`.
+2. Set `CORS_ALLOWED_ORIGINS=https://your-domain.example.com` (and optionally `SPRINGDOC_ENABLED=false`, already defaulted by `prod`).
+3. Deploy:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+docker compose ps
 ```
 
 ## Environment Variables
 
 | Variable | Default | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `NASA_API_KEY` | `DEMO_KEY` | Yes | NASA Open API key appended to `api.nasa.gov` requests |
+| `NASA_API_KEY` | `DEMO_KEY` | Yes | NASA Open API key for `api.nasa.gov` (NeoWs & EPIC) |
 | `POSTGRES_DB` | `orbitaldeck` | Yes | PostgreSQL database name |
 | `POSTGRES_USER` | `orbital` | Yes | PostgreSQL username |
-| `POSTGRES_PASSWORD` | `changeme` | Yes | PostgreSQL password |
+| `POSTGRES_PASSWORD` | `changeme` | Yes | PostgreSQL password (override in prod) |
+| `POSTGRES_HOST_PORT` | `5432` | No | Local loopback port for Postgres container (e.g., `5433` if host Postgres uses `5432`) |
 | `REDIS_HOST` | `redis` | Yes | Redis hostname (`localhost` for host-run backend) |
 | `REDIS_PORT` | `6379` | Yes | Redis port |
-| `JWT_SECRET` | `replace-with-256-bit-base64-secret-key` | Yes | HMAC-SHA256 signing key for operator JWTs |
+| `JWT_SECRET` | placeholder | Yes | HMAC-SHA256 signing key (256-bit Base64 in prod) |
 | `APP_MARS_PROVIDER` | `fallback` | No | Mars imagery adapter (`fallback` serves EPIC imagery) |
 | `JWT_EXPIRATION_MS` | `86400000` | No | JWT lifetime in milliseconds (`24h`) |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | No | Allowed dev CORS origins |
-| `APP_SCHEDULING_ENABLED` | `true` | No | Enables scheduled PostgreSQL snapshot refresh |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:4200` | No | Allowed CORS origins |
+| `APP_AUTH_RATE_LIMIT_ENABLED` | `true` | No | Enables per-IP auth brute-force protection |
+| `APP_AUTH_RATE_LIMIT_MAX_REQUESTS` | `10` | No | Max `POST /auth/login` or `/register` requests per window |
+| `APP_AUTH_RATE_LIMIT_WINDOW_SECONDS` | `60` | No | Sliding window duration in seconds |
+| `APP_SCHEDULING_ENABLED` | `true` | No | Enables scheduled snapshot refresh |
+| `APP_SCHEDULING_ALERTS_ENABLED` | `true` | No | Runs `WatchlistAlertEvaluator` after snapshot refresh |
+| `SPRING_PROFILES_ACTIVE` | empty (`prod` in overlay) | No | Active Spring profile (`prod` disables Swagger by default) |
+| `SPRINGDOC_ENABLED` | `true` (`false` in `prod`) | No | Toggles `/swagger-ui.html` and `/v3/api-docs` |
+| `JAVA_TOOL_OPTIONS` | `-XX:+UseContainerSupport -XX:MaxRAMPercentage=70.0 ...` | No | Container JVM flags (`-Xms256m -Xmx512m` in prod overlay) |
 
 ## API Endpoints Overview
 
 | Method & Path | Auth | Description |
 | :--- | :--- | :--- |
-| `POST /api/v1/auth/register` | Public | Register operator account and issue JWT |
-| `POST /api/v1/auth/login` | Public | Authenticate operator credentials and issue JWT |
-| `GET /api/v1/apod` | Public | APOD lookup (`date` or `count`, mutually exclusive) |
-| `GET /api/v1/asteroids/feed` | Public | Paginated NeoWs feed (max 7-day range, `hazardousOnly`, `sortBy`, `sortDir`) |
-| `GET /api/v1/asteroids/{neoId}` | Public | Single asteroid orbital parameters and close approaches |
-| `GET /api/v1/space-weather` | Public | Normalized DONKI `FLR`, `CME`, and `GST` timeline |
+| `POST /api/v1/auth/register` | Public (rate-limited) | Register operator account and issue JWT |
+| `POST /api/v1/auth/login` | Public (rate-limited) | Authenticate credentials and issue JWT |
+| `GET /api/v1/auth/me` | Bearer JWT | Return current authenticated `UserProfileDto` (`401` if invalid) |
+| `GET /api/v1/apod` | Public | APOD lookup via `apod-basic` (`date` or `count`, mutually exclusive) |
+| `GET /api/v1/asteroids/feed` | Public | Paginated NeoWs feed (max 7-day span, `hazardousOnly`, `sortBy`, `sortDir`) |
+| `GET /api/v1/asteroids/{neoId}` | Public | Single asteroid Keplerian orbital elements and close approaches |
+| `GET /api/v1/space-weather` | Public | Normalized DONKI `FLR`, `CME`, and `GST` timeline (with partial warnings) |
 | `GET /api/v1/earth-events` | Public | EONET v3 GeoJSON `FeatureCollection` (`category`, `status`, `days`, `bbox`) |
 | `GET /api/v1/mars/photos` | Public | Mars gateway (`ARCHIVED_FALLBACK` notice + NASA EPIC imagery) |
-| `GET / POST / DELETE /api/v1/watchlist/asteroids` | Bearer JWT | Operator asteroid watchlist CRUD (`userId`-scoped) |
-| `GET / POST / DELETE /api/v1/watchlist/events` | Bearer JWT | Operator watched EONET hazard events CRUD (`userId`-scoped) |
-| `GET /swagger-ui.html`, `/v3/api-docs`, `/actuator/health` | Public | OpenAPI 3 specification and liveness/readiness health |
+| `GET / POST / DELETE /api/v1/watchlist/asteroids` | Bearer JWT | Asteroid watchlist CRUD (`userId`-scoped) |
+| `PATCH /api/v1/watchlist/asteroids/{id}` | Bearer JWT | Update `alertThresholdLunarDist` and/or `notifyOnHazardous` (`userId`-scoped) |
+| `GET / POST / DELETE /api/v1/watchlist/events` | Bearer JWT | Watched EONET hazard events CRUD (`userId`-scoped) |
+| `GET /api/v1/watchlist/alerts` | Bearer JWT | Alerts inbox (`?unacknowledgedOnly=false`, includes `unacknowledgedCount`) |
+| `PATCH /api/v1/watchlist/alerts/{id}/acknowledge` | Bearer JWT | Mark a single alert read (`userId`-scoped) |
+| `POST /api/v1/watchlist/alerts/acknowledge-all` | Bearer JWT | Mark all unread alerts read (`{ "updatedCount": n }`) |
+| `DELETE /api/v1/watchlist/alerts/{id}` | Bearer JWT | Delete an alert (`204 No Content`, `userId`-scoped) |
+| `GET /actuator/health`, `/actuator/info` | Public | Liveness/readiness probes and service info |
+| `GET /swagger-ui.html`, `/v3/api-docs` | Public (dev only) | OpenAPI 3 documentation (disabled by default in `prod`) |
 
-## Official UI Design Tokens
+## Official UI Design Tokens (Obsidian & Electric Indigo-Blue)
 
-| Category | Token Name | CSS Variable | Hex |
+| Category | Token Name | CSS Variable | Value |
 | :--- | :--- | :--- | :--- |
-| **Canvas & Surfaces** | Deep Space Obsidian | `--od-bg-canvas` | `#070913` |
-| **Canvas & Surfaces** | Cosmic Dark Purple (Primary Surface) | `--od-surface-primary` | `#160E2E` |
-| **Canvas & Surfaces** | Cosmic Dark Purple (Elevated Surface) | `--od-surface-elevated` | `#26174D` |
-| **Primary Theme** | NASA Mission Blue | `--od-theme-primary` | `#0B3D91` |
-| **Primary Theme** | Nebula Violet | `--od-theme-secondary` | `#5B21B6` |
-| **Telemetry Accents** | Ion Cyan | `--od-accent-cyan` | `#38BDF8` |
-| **Telemetry Accents** | Solar Amber | `--od-accent-amber` | `#F59E0B` |
-| **Telemetry Accents** | NASA Alert Red | `--od-accent-red` | `#FC3D21` |
+| **Canvas & Surfaces** | Obsidian Canvas | `--bg-canvas` | `#04040a` |
+| **Canvas & Surfaces** | Sidebar Rail | `--bg-sidebar` | `#070710` |
+| **Canvas & Surfaces** | Primary Surface | `--bg-surface` | `#0b0b15` |
+| **Canvas & Surfaces** | Elevated Surface | `--bg-elevated` | `#121222` |
+| **Canvas & Surfaces** | Sunken Input | `--bg-input` | `#06060c` |
+| **Primary Accents** | Electric Blue | `--accent-blue` | `#2563eb` |
+| **Primary Accents** | Sky / Telemetry Readout | `--accent-sky` | `#38bdf8` |
+| **Primary Accents** | Indigo Focus / Active | `--accent-indigo` | `#6366f1` |
+| **Primary Accents** | Violet Secondary | `--accent-violet` | `#7c3aed` |
+| **Typography** | Primary / Body / Muted | `--text-primary` / `--text-body` / `--text-muted` | `#f8fafc` / `#e2e8f0` / `#94a3b8` |
+| **Semantic Status** | Hazard / Warning / Nominal | `--status-hazard` / `--status-warning` / `--status-nominal` | `#f43f5e` / `#f59e0b` / `#10b981` |
 
 ```css
 :root {
-  /* Canvas & Surfaces */
-  --od-bg-canvas: #070913;
-  --od-surface-primary: #160E2E;
-  --od-surface-elevated: #26174D;
+  /* Obsidian Canvas & Surfaces */
+  --bg-canvas: #04040a;
+  --bg-sidebar: #070710;
+  --bg-surface: #0b0b15;
+  --bg-elevated: #121222;
+  --bg-input: #06060c;
 
-  /* Primary Theme */
-  --od-theme-primary: #0B3D91;
-  --od-theme-secondary: #5B21B6;
+  /* Electric Blue & Indigo Accents */
+  --accent-blue: #2563eb;
+  --accent-sky: #38bdf8;
+  --accent-indigo: #6366f1;
+  --accent-violet: #7c3aed;
 
-  /* Telemetry Accents */
-  --od-accent-cyan: #38BDF8;
-  --od-accent-amber: #F59E0B;
-  --od-accent-red: #FC3D21;
+  /* Semantic Telemetry Accents */
+  --status-hazard: #f43f5e;
+  --status-warning: #f59e0b;
+  --status-nominal: #10b981;
 }
 ```

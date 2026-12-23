@@ -1,0 +1,35 @@
+# Production overlay for single-node / AWS EC2 (2 GB RAM) deployments.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+services:
+  postgres:
+    ports: !reset []
+    mem_limit: 384m
+    restart: unless-stopped
+
+  redis:
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "128mb",
+        "--maxmemory-policy",
+        "allkeys-lru",
+      ]
+    ports: !reset []
+    mem_limit: 192m
+    restart: unless-stopped
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRINGDOC_ENABLED: ${SPRINGDOC_ENABLED:-false}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:+UseContainerSupport -Xms256m -Xmx512m -Djava.security.egd=file:/dev/./urandom}
+    ports: !reset []
+    mem_limit: 768m
+    restart: unless-stopped
+
+  nginx:
+    mem_limit: 128m
+    restart: unless-stopped

@@ -50,6 +50,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -409,6 +410,9 @@ class OrbitalDeckIntegrationTest {
                 .isInstanceOf(HttpClientErrorException.Unauthorized.class)
                 .satisfies(ex -> {
                     HttpClientErrorException unauthorized = (HttpClientErrorException) ex;
+                    assertThat(unauthorized.getResponseHeaders().getContentType()).isNotNull();
+                    assertThat(unauthorized.getResponseHeaders().getContentType().getCharset())
+                            .isEqualTo(StandardCharsets.UTF_8);
                     ProblemDetail problem = unauthorized.getResponseBodyAs(ProblemDetail.class);
                     assertThat(problem).isNotNull();
                     assertThat(problem.getStatus()).isEqualTo(401);

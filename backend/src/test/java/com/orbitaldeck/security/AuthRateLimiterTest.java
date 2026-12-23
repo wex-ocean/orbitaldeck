@@ -70,6 +70,7 @@ class AuthRateLimiterTest {
         assertThat(secondResp.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
         assertThat(secondResp.getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("60");
         assertThat(secondResp.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(secondResp.getContentType()).containsIgnoringCase("charset=UTF-8");
         assertThat(secondResp.getContentAsString()).contains("\"retryAfter\":60");
     }
 
