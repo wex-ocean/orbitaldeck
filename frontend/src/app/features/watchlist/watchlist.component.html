@@ -16,6 +16,115 @@
     </div>
   </section>
 
+  <section class="hud-panel list-panel alerts-panel">
+    <header class="panel-header">
+      <div>
+        <span class="meta-line">Snapshot evaluator</span>
+        <h2>
+          Alerts Inbox ({{ alerts().length }})
+          @if (unacknowledgedCount() > 0) {
+            <span class="telemetry-badge telemetry-badge--alert unread-pill">
+              {{ unacknowledgedCount() }} unread
+            </span>
+          }
+        </h2>
+      </div>
+      <div class="alerts-controls">
+        <label class="toggle-row">
+          <input
+            type="checkbox"
+            [ngModel]="unacknowledgedOnly()"
+            (ngModelChange)="toggleUnacknowledgedOnly($event)"
+          />
+          <span>Unacknowledged only</span>
+        </label>
+        <button
+          type="button"
+          class="od-btn"
+          [disabled]="unacknowledgedCount() === 0 || acknowledgingAll()"
+          (click)="acknowledgeAllAlerts()"
+        >
+          {{ acknowledgingAll() ? 'Marking...' : 'Acknowledge All' }}
+        </button>
+      </div>
+    </header>
+
+    @if (alertsLoading() && alerts().length === 0) {
+      <p class="mono-metric loading-text">Loading alert inbox...</p>
+    } @else if (alerts().length === 0) {
+      <div class="empty-state">
+        <p>
+          @if (unacknowledgedOnly()) {
+            No unacknowledged alerts right now.
+          } @else {
+            No alerts yet. Alerts generate automatically from scheduled NeoWs and EONET telemetry snapshots.
+          }
+        </p>
+      </div>
+    } @else {
+      <div class="item-stack">
+        @for (alert of alerts(); track alert.id) {
+          <article
+            class="alert-card"
+            [class.severity-critical]="alert.severity === 'CRITICAL'"
+            [class.severity-warning]="alert.severity === 'WARNING'"
+            [class.severity-info]="alert.severity === 'INFO'"
+            [class.is-acknowledged]="alert.acknowledged"
+          >
+            <div class="card-main">
+              <div class="card-title-row">
+                <span
+                  class="telemetry-badge"
+                  [class.telemetry-badge--alert]="alert.severity === 'CRITICAL'"
+                  [class.telemetry-badge--stale]="alert.severity === 'WARNING'"
+                  [class.telemetry-badge--nasa]="alert.severity === 'INFO'"
+                >
+                  {{ alert.severity }}
+                </span>
+                <span class="alert-type-label">{{ formatAlertType(alert.alertType) }}</span>
+                <span class="mono-metric alert-ref">{{ alert.sourceRefId }}</span>
+                @if (alert.acknowledged) {
+                  <span class="telemetry-badge">Read</span>
+                }
+              </div>
+              <strong class="alert-title">{{ alert.title }}</strong>
+              <p class="alert-message">{{ alert.message }}</p>
+              <div class="mono-metric card-meta">
+                @if (alert.observedValue) {
+                  <span>Observed: {{ alert.observedValue }}</span>
+                }
+                @if (alert.thresholdValue) {
+                  <span>Threshold: {{ alert.thresholdValue }}</span>
+                }
+                <span>{{ formatTimestamp(alert.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              @if (!alert.acknowledged) {
+                <button
+                  type="button"
+                  class="od-btn"
+                  [disabled]="acknowledgingId() === alert.id"
+                  (click)="acknowledgeAlert(alert)"
+                >
+                  {{ acknowledgingId() === alert.id ? 'Saving...' : 'Acknowledge' }}
+                </button>
+              }
+              <button
+                type="button"
+                class="od-btn od-btn--danger"
+                [disabled]="deletingAlertId() === alert.id"
+                (click)="deleteAlert(alert)"
+              >
+                {{ deletingAlertId() === alert.id ? 'Removing...' : 'Delete' }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+
   <section class="watchlist-grid">
     <article class="hud-panel list-panel">
       <header class="panel-header">
@@ -54,14 +163,66 @@
                   <span>Added {{ item.createdAt | date: 'mediumDate' }}</span>
                 </div>
               </div>
-              <button
-                type="button"
-                class="od-btn od-btn--danger"
-                [disabled]="deletingId() === item.id"
-                (click)="deleteAsteroid(item)"
-              >
-                {{ deletingId() === item.id ? 'Removing...' : 'Delete' }}
-              </button>
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="od-btn"
+                  [disabled]="savingAsteroidId() === item.id || deletingId() === item.id"
+                  (click)="editingAsteroidId() === item.id ? cancelEditAsteroid() : startEditAsteroid(item)"
+                >
+                  {{ editingAsteroidId() === item.id ? 'Close' : 'Edit' }}
+                </button>
+                <button
+                  type="button"
+                  class="od-btn od-btn--danger"
+                  [disabled]="deletingId() === item.id || savingAsteroidId() === item.id"
+                  (click)="deleteAsteroid(item)"
+                >
+                  {{ deletingId() === item.id ? 'Removing...' : 'Delete' }}
+                </button>
+              </div>
+
+              @if (editingAsteroidId() === item.id) {
+                <div class="inline-editor">
+                  <div class="editor-grid">
+                    <label class="editor-field">
+                      <span>Alert Threshold (LD)</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.0001"
+                        class="od-input mono-metric"
+                        [ngModel]="editThreshold()"
+                        (ngModelChange)="onEditThresholdChange($event)"
+                      />
+                    </label>
+                    <label class="toggle-row">
+                      <input
+                        type="checkbox"
+                        [ngModel]="editNotifyHazardous()"
+                        (ngModelChange)="editNotifyHazardous.set($event)"
+                      />
+                      <span>Notify on hazardous flag</span>
+                    </label>
+                  </div>
+                  @if (editValidationError(); as validationError) {
+                    <p class="editor-error" role="alert">{{ validationError }}</p>
+                  }
+                  <div class="editor-actions">
+                    <button type="button" class="od-btn" (click)="cancelEditAsteroid()">
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="od-btn od-btn--primary"
+                      [disabled]="savingAsteroidId() === item.id"
+                      (click)="saveAsteroidEdit(item)"
+                    >
+                      {{ savingAsteroidId() === item.id ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
           }
         </div>

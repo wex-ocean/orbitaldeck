@@ -15,6 +15,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
 import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.store';
+import { WatchlistAlertsStore } from '../../core/telemetry/watchlist-alerts.store';
 import { AuthModalComponent } from '../auth-modal/auth-modal.component';
 
 interface NavRouteItem {
@@ -89,6 +90,7 @@ export class MissionShellComponent {
   private readonly router = inject(Router);
   protected readonly authStore = inject(AuthStore);
   protected readonly telemetryStatus = inject(TelemetryStatusStore);
+  protected readonly alertsStore = inject(WatchlistAlertsStore);
 
   private readonly routeStage = viewChild<ElementRef<HTMLDivElement>>('routeStage');
   private readonly railLinks = viewChildren<ElementRef<HTMLAnchorElement>>('railLink');
@@ -128,6 +130,19 @@ export class MissionShellComponent {
       .subscribe((event) => {
         this.activePath.set(normalizePath(event.urlAfterRedirects));
       });
+
+    if (this.authStore.token()) {
+      this.authStore
+        .validateSession()
+        .pipe(takeUntilDestroyed())
+        .subscribe((profile) => {
+          if (profile) {
+            this.alertsStore.refreshUnreadCount();
+          } else if (!this.authStore.isAuthenticated() && this.router.url.startsWith('/watchlist')) {
+            void this.router.navigate(['/asteroids']);
+          }
+        });
+    }
 
     afterRenderEffect(() => {
       const idx = this.activeNavIndex();

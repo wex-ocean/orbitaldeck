@@ -41,16 +41,30 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           }
         }
 
+        const isAuthMeRequest = req.url.endsWith('/api/v1/auth/me');
+        const isAuthSubmitRequest =
+          req.url.includes('/api/v1/auth/login') || req.url.includes('/api/v1/auth/register');
+
+        if (error.status === 401 && isAuthMeRequest) {
+          authStore.logout();
+          return throwError(() => error);
+        }
+
         if (error.status === 401 && !req.url.includes('/api/v1/auth/')) {
           authStore.logout();
         }
 
-        telemetryStatus.pushToast({
-          severity: error.status === 503 || error.status === 0 ? 'warning' : 'error',
-          title: parsed.title,
-          message: parsed.detail,
-          retryAfter: error.status === 503 ? (parsed.retryAfterFormatted ?? undefined) : undefined,
-        });
+        if (!(isAuthSubmitRequest && authStore.authModalOpen())) {
+          telemetryStatus.pushToast({
+            severity: error.status === 503 || error.status === 0 || error.status === 429 ? 'warning' : 'error',
+            title: parsed.title,
+            message: parsed.detail,
+            retryAfter:
+              error.status === 503 || error.status === 429
+                ? (parsed.retryAfterFormatted ?? undefined)
+                : undefined,
+          });
+        }
       }
 
       return throwError(() => error);

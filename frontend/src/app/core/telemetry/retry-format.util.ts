@@ -103,25 +103,36 @@ export function extractHttpErrorDetails(err: unknown): ParsedHttpError {
     const title =
       err.status === 0 ? 'API Offline' : (problem?.title ?? `HTTP ${err.status || 'Network'} Error`);
 
-    const embeddedSecondsMatch = /\b(\d+)\s*seconds?\b/i.exec(rawDetail);
+    const embeddedSecondsMatch = /\b(\d+)\s*(?:seconds?|s)\b/i.exec(rawDetail);
     const effectiveRawRetry = headerOrProblemRetry ?? embeddedSecondsMatch?.[1] ?? null;
     const retryAfterFormatted = formatRetryDuration(effectiveRawRetry);
 
+    const isAuthRateLimited =
+      err.status === 429 &&
+      (Boolean(problem?.type?.includes('auth-rate-limited')) ||
+        /authentication/i.test(title) ||
+        /authentication/i.test(rawDetail));
+
     const isRateLimited =
-      err.status === 429 ||
-      (err.status === 503 &&
-        (Boolean(effectiveRawRetry) ||
-          /rate limit|quota/i.test(title) ||
-          /rate limit|quota/i.test(rawDetail)));
+      !isAuthRateLimited &&
+      (err.status === 429 ||
+        (err.status === 503 &&
+          (Boolean(effectiveRawRetry) ||
+            /rate limit|quota/i.test(title) ||
+            /rate limit|quota/i.test(rawDetail))));
 
     let detail = rawDetail;
-    if (isRateLimited) {
+    if (isAuthRateLimited) {
+      detail = retryAfterFormatted
+        ? `Too many authentication attempts. Try again in ${retryAfterFormatted}.`
+        : rawDetail;
+    } else if (isRateLimited) {
       const providerPrefix = rawDetail.trim().toUpperCase().startsWith('EONET') ? 'EONET' : 'NASA';
       detail = retryAfterFormatted
         ? `${providerPrefix} API quota reached. Try again in ${retryAfterFormatted}.`
         : `${providerPrefix} API quota reached. Please try again later.`;
     } else if (retryAfterFormatted && embeddedSecondsMatch) {
-      detail = rawDetail.replace(/\b\d+\s*seconds?\b/i, retryAfterFormatted);
+      detail = rawDetail.replace(/\b\d+\s*(?:seconds?|s)\b/i, retryAfterFormatted);
     }
 
     return {

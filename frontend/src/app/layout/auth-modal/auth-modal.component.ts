@@ -2,8 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthStore } from '../../core/auth/auth.store';
-import { ProblemDetail } from '../../core/models/telemetry.models';
+import {
+  extractHttpErrorDetails,
+  formatUtcTimestamp,
+} from '../../core/telemetry/retry-format.util';
 import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.store';
+import { WatchlistAlertsStore } from '../../core/telemetry/watchlist-alerts.store';
 
 @Component({
   selector: 'app-auth-modal',
@@ -137,6 +141,12 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
                 <span class="profile-label">User ID</span>
                 <span class="mono-metric">{{ operator.userId }}</span>
               </div>
+              @if (operator.createdAt) {
+                <div class="profile-row">
+                  <span class="profile-label">Created</span>
+                  <span class="mono-metric">{{ formatCreatedAt(operator.createdAt) }}</span>
+                </div>
+              }
               <div class="modal-actions">
                 <button type="button" class="od-btn od-btn--danger" (click)="handleLogout()">
                   Sign Out
@@ -200,7 +210,13 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
               </label>
 
               @if (errorMessage(); as error) {
-                <p class="form-error" role="alert">{{ error }}</p>
+                <p
+                  class="form-error"
+                  [class.form-error--rate-limit]="isRateLimitedError()"
+                  role="alert"
+                >
+                  {{ error }}
+                </p>
               }
 
               <div class="modal-actions">
@@ -392,6 +408,12 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
       background: var(--status-hazard-tint);
       color: #fda4af;
       font-size: 0.82rem;
+
+      &.form-error--rate-limit {
+        border-color: rgba(245, 158, 11, 0.45);
+        background: var(--status-warning-tint, rgba(245, 158, 11, 0.12));
+        color: #fcd34d;
+      }
     }
 
     .modal-actions {
@@ -435,11 +457,13 @@ import { TelemetryStatusStore } from '../../core/telemetry/telemetry-status.stor
 export class AuthModalComponent {
   protected readonly authStore = inject(AuthStore);
   private readonly telemetryStatus = inject(TelemetryStatusStore);
+  private readonly alertsStore = inject(WatchlistAlertsStore);
   private readonly fb = inject(FormBuilder);
 
   protected readonly mode = signal<'login' | 'register'>('login');
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly isRateLimitedError = signal(false);
 
   protected readonly form = this.fb.nonNullable.group({
     displayName: [''],
@@ -450,6 +474,7 @@ export class AuthModalComponent {
   protected switchMode(nextMode: 'login' | 'register'): void {
     this.mode.set(nextMode);
     this.errorMessage.set(null);
+    this.isRateLimitedError.set(false);
 
     const displayNameControl = this.form.controls.displayName;
     if (nextMode === 'register') {
@@ -468,6 +493,7 @@ export class AuthModalComponent {
 
     this.submitting.set(true);
     this.errorMessage.set(null);
+    this.isRateLimitedError.set(false);
 
     const { email, password, displayName } = this.form.getRawValue();
     const request$ =
@@ -479,6 +505,7 @@ export class AuthModalComponent {
       next: (response) => {
         this.submitting.set(false);
         this.form.reset();
+        this.alertsStore.refreshUnreadCount();
         this.authStore.closeAuthModal();
         this.telemetryStatus.pushToast({
           severity: 'info',
@@ -488,6 +515,7 @@ export class AuthModalComponent {
       },
       error: (err: unknown) => {
         this.submitting.set(false);
+        this.isRateLimitedError.set(err instanceof HttpErrorResponse && err.status === 429);
         this.errorMessage.set(resolveErrorMessage(err));
       },
     });
@@ -495,6 +523,7 @@ export class AuthModalComponent {
 
   protected handleLogout(): void {
     this.authStore.logout();
+    this.alertsStore.clear();
     this.authStore.closeAuthModal();
     this.telemetryStatus.pushToast({
       severity: 'info',
@@ -502,16 +531,20 @@ export class AuthModalComponent {
       message: 'Your session has been cleared.',
     });
   }
+
+  protected formatCreatedAt(iso: string): string {
+    return formatUtcTimestamp(iso);
+  }
 }
 
 function resolveErrorMessage(err: unknown): string {
-  if (err instanceof HttpErrorResponse && typeof err.error === 'object' && err.error !== null) {
-    const problem = err.error as ProblemDetail;
-    if (problem.errors) {
-      return Object.values(problem.errors).join(' ');
+  if (err instanceof HttpErrorResponse) {
+    const parsed = extractHttpErrorDetails(err);
+    if (err.status === 429) {
+      return parsed.detail;
     }
-    if (problem.detail) {
-      return problem.detail;
+    if (typeof err.error === 'object' && err.error !== null) {
+      return parsed.detail;
     }
   }
   return 'Authentication request failed. Check your credentials and try again.';

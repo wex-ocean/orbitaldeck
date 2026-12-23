@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AcknowledgeAllAlertsResponse,
   ApodDto,
   AsteroidDetailDto,
   AsteroidSummaryDto,
@@ -12,7 +13,11 @@ import {
   PagedResponse,
   SpaceWeatherEventDto,
   TelemetryEnvelope,
+  UpdateWatchlistAsteroidRequest,
+  UserProfileDto,
   WatchedEventDto,
+  WatchlistAlertDto,
+  WatchlistAlertInboxDto,
   WatchlistAsteroidDto,
 } from '../models/telemetry.models';
 
@@ -126,6 +131,10 @@ export class TelemetryApiService {
     return this.http.get<TelemetryEnvelope<MarsGalleryDto>>('/api/v1/mars/photos');
   }
 
+  getCurrentUser(): Observable<UserProfileDto> {
+    return this.http.get<UserProfileDto>('/api/v1/auth/me');
+  }
+
   listWatchlistAsteroids(): Observable<WatchlistAsteroidDto[]> {
     return this.http.get<WatchlistAsteroidDto[]>('/api/v1/watchlist/asteroids');
   }
@@ -134,6 +143,16 @@ export class TelemetryApiService {
     request: CreateWatchlistAsteroidRequest
   ): Observable<WatchlistAsteroidDto> {
     return this.http.post<WatchlistAsteroidDto>('/api/v1/watchlist/asteroids', request);
+  }
+
+  updateWatchlistAsteroid(
+    id: string,
+    payload: UpdateWatchlistAsteroidRequest
+  ): Observable<WatchlistAsteroidDto> {
+    return this.http.patch<WatchlistAsteroidDto>(
+      `/api/v1/watchlist/asteroids/${encodeURIComponent(id)}`,
+      payload
+    );
   }
 
   deleteWatchlistAsteroid(id: string): Observable<void> {
@@ -150,5 +169,28 @@ export class TelemetryApiService {
 
   deleteWatchedEvent(id: string): Observable<void> {
     return this.http.delete<void>(`/api/v1/watchlist/events/${encodeURIComponent(id)}`);
+  }
+
+  getWatchlistAlerts(unacknowledgedOnly = false): Observable<WatchlistAlertInboxDto> {
+    const params = new HttpParams().set('unacknowledgedOnly', unacknowledgedOnly);
+    return this.http.get<WatchlistAlertInboxDto>('/api/v1/watchlist/alerts', { params });
+  }
+
+  acknowledgeAlert(id: string): Observable<WatchlistAlertDto> {
+    return this.http.patch<WatchlistAlertDto>(
+      `/api/v1/watchlist/alerts/${encodeURIComponent(id)}/acknowledge`,
+      {}
+    );
+  }
+
+  acknowledgeAllAlerts(): Observable<AcknowledgeAllAlertsResponse> {
+    return this.http.post<AcknowledgeAllAlertsResponse>(
+      '/api/v1/watchlist/alerts/acknowledge-all',
+      {}
+    );
+  }
+
+  deleteAlert(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/v1/watchlist/alerts/${encodeURIComponent(id)}`);
   }
 }

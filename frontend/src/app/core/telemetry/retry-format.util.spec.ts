@@ -1,4 +1,10 @@
-import { formatRetryDuration, formatUtcTimestamp, parseUtcMillis } from './retry-format.util';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import {
+  extractHttpErrorDetails,
+  formatRetryDuration,
+  formatUtcTimestamp,
+  parseUtcMillis,
+} from './retry-format.util';
 
 describe('retry-format.util', () => {
   it('parses timezone-less NASA EPIC timestamps as UTC without local-offset shift', () => {
@@ -16,5 +22,24 @@ describe('retry-format.util', () => {
     expect(formatRetryDuration(18060)).toBe('5h 1m');
     expect(formatRetryDuration(60)).toBe('1m');
     expect(formatRetryDuration(42)).toBe('42s');
+  });
+
+  it('formats auth 429 rate-limit responses without rewriting them as NASA quota errors', () => {
+    const error = new HttpErrorResponse({
+      status: 429,
+      headers: new HttpHeaders({ 'Retry-After': '60' }),
+      error: {
+        type: 'urn:orbitaldeck:problem:auth-rate-limited',
+        title: 'Too Many Authentication Attempts',
+        status: 429,
+        detail: 'Too many authentication attempts. Try again in 60s.',
+        retryAfter: 60,
+      },
+    });
+
+    const parsed = extractHttpErrorDetails(error);
+    expect(parsed.detail).toBe('Too many authentication attempts. Try again in 1m.');
+    expect(parsed.retryAfterFormatted).toBe('1m');
+    expect(parsed.isRateLimited).toBe(false);
   });
 });

@@ -136,6 +136,11 @@ export interface CreateWatchlistAsteroidRequest {
   notifyOnHazardous?: boolean;
 }
 
+export interface UpdateWatchlistAsteroidRequest {
+  alertThresholdLunarDist?: number;
+  notifyOnHazardous?: boolean;
+}
+
 export interface WatchlistAsteroidDto {
   id: string;
   neoReferenceId: string;
@@ -143,6 +148,35 @@ export interface WatchlistAsteroidDto {
   alertThresholdLunarDist: number;
   notifyOnHazardous: boolean;
   createdAt: string;
+}
+
+export type AlertType =
+  | 'ASTEROID_PROXIMITY'
+  | 'ASTEROID_HAZARDOUS'
+  | 'EONET_STATUS_CHANGE';
+
+export type AlertSeverity = 'INFO' | 'WARNING' | 'CRITICAL';
+
+export interface WatchlistAlertDto {
+  id: string;
+  alertType: AlertType;
+  severity: AlertSeverity;
+  sourceRefId: string;
+  title: string;
+  message: string;
+  observedValue: string | null;
+  thresholdValue: string | null;
+  acknowledged: boolean;
+  createdAt: string;
+}
+
+export interface WatchlistAlertInboxDto {
+  alerts: WatchlistAlertDto[];
+  unacknowledgedCount: number;
+}
+
+export interface AcknowledgeAllAlertsResponse {
+  updatedCount: number;
 }
 
 export interface CreateWatchedEventRequest {
@@ -179,10 +213,18 @@ export interface AuthResponse {
   displayName: string;
 }
 
+export interface UserProfileDto {
+  userId: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
 export interface AuthUser {
   userId: string;
   email: string;
   displayName: string;
+  createdAt?: string;
 }
 
 export interface ProblemDetail {

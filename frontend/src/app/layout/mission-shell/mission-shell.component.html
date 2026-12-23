@@ -158,7 +158,14 @@
               <span class="rail-link-title">{{ item.label }}</span>
               <span class="rail-link-sub">{{ item.subsystem }}</span>
             </div>
-            <span class="rail-code mono-metric">{{ item.badge }}</span>
+            <span class="rail-end">
+              @if (item.path === '/watchlist' && alertsStore.unacknowledgedCount() > 0) {
+                <span class="rail-alert-badge mono-metric" aria-label="Unacknowledged alerts">
+                  {{ alertsStore.unacknowledgedCount() > 99 ? '99+' : alertsStore.unacknowledgedCount() }}
+                </span>
+              }
+              <span class="rail-code mono-metric">{{ item.badge }}</span>
+            </span>
           </a>
         }
       </div>

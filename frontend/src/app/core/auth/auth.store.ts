@@ -1,11 +1,12 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, of, tap } from 'rxjs';
 import {
   AuthResponse,
   AuthUser,
   LoginRequest,
   RegisterRequest,
+  UserProfileDto,
 } from '../models/telemetry.models';
 
 const TOKEN_STORAGE_KEY = 'orbitaldeck.auth.token';
@@ -33,6 +34,22 @@ export class AuthStore {
   register(payload: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/v1/auth/register', payload).pipe(
       tap((response) => this.persistSession(response))
+    );
+  }
+
+  validateSession(): Observable<UserProfileDto | null> {
+    if (!this._token()) {
+      return of(null);
+    }
+
+    return this.http.get<UserProfileDto>('/api/v1/auth/me').pipe(
+      tap((profile) => this.persistUser(profile)),
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          this.logout();
+        }
+        return of(null);
+      })
     );
   }
 
@@ -64,6 +81,20 @@ export class AuthStore {
 
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(TOKEN_STORAGE_KEY, response.token);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authUser));
+    }
+  }
+
+  private persistUser(profile: UserProfileDto): void {
+    const authUser: AuthUser = {
+      userId: profile.userId,
+      email: profile.email,
+      displayName: profile.displayName,
+      createdAt: profile.createdAt,
+    };
+    this._user.set(authUser);
+
+    if (typeof localStorage !== 'undefined') {
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authUser));
     }
   }

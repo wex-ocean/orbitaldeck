@@ -204,6 +204,25 @@
     opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.rail-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.rail-alert-badge {
+  min-width: 1.25rem;
+  padding: 0.1rem 0.36rem;
+  border-radius: 9999px;
+  background: rgba(244, 63, 94, 0.2);
+  border: 1px solid rgba(244, 63, 94, 0.55);
+  color: #fda4af;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
 .rail-code {
   font-size: 0.66rem;
   padding: 0.16rem 0.44rem;
