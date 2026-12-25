@@ -2,6 +2,17 @@
 
 OrbitalDeck is a full-stack space mission telemetry and observation platform built as a monorepo with a **Spring Boot 4** Anti-Corruption Layer (ACL) backend, a **Zoneless Angular 22** observatory SPA, **PostgreSQL 17** persistence, **Redis 7** caching, and an **Nginx 1.27** same-origin reverse proxy.
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-devganesh.online-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white)](https://devganesh.online)
+[![Spring Boot 4](https://img.shields.io/badge/Spring_Boot_4-Java_25-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Angular 22](https://img.shields.io/badge/Angular_22-Zoneless_%2B_Signals-DD0031?style=flat-square&logo=angular&logoColor=white)](https://angular.dev)
+[![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
+[![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
+[![Docker Compose](https://img.shields.io/badge/Docker_Compose-Multi--Container-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![Nginx](https://img.shields.io/badge/Nginx-1.27-009639?style=flat-square&logo=nginx&logoColor=white)](https://nginx.org)
+[![AWS EC2](https://img.shields.io/badge/AWS-EC2-FF9900?style=flat-square&logo=amazonwebservices&logoColor=white)](https://aws.amazon.com/ec2/)
+
+> **Live Demo:** [https://devganesh.online](https://devganesh.online) — Deployed live with HTTPS via Let's Encrypt and real-time NASA telemetry (`NeoWs`, `DONKI`, `EONET v3`, and `APOD` / `EPIC` fallback).
+
 ## Overview
 
 OrbitalDeck unifies live NASA and Earth observation feeds behind a resilient backend gateway so users can inspect space telemetry without exposing API keys to the browser or cascading upstream quota failures:
@@ -130,7 +141,14 @@ Every push to `main` and every pull request runs 3 parallel jobs on `ubuntu-late
 2. **`frontend-ci`**: Node 22 + npm cache running `npm ci`, `npm run build`, and `npx ng test --watch=false`.
 3. **`compose-validate`**: Validates both `docker-compose.yml` and the `docker-compose.prod.yml` overlay syntax.
 
-## Production / AWS EC2 Deployment (2 GB RAM)
+## Production Deployment
+
+OrbitalDeck is deployed in production at **[https://devganesh.online](https://devganesh.online)**:
+
+- **Host:** AWS EC2 (Ubuntu, 2 GB RAM with 2 GB swap) running the containerized stack via `docker-compose.yml` + `docker-compose.prod.yml`.
+- **Reverse Proxy & SSL:** Nginx serving the Angular 22 production build and reverse-proxying `/api/` to Spring Boot, with HTTPS terminated via Let's Encrypt (Certbot) and HTTP → HTTPS redirect on `https://devganesh.online`.
+- **Security & Quota Protection:** Server-side `NASA_API_KEY` injection, Redis TTL caching, Resilience4j rate limiting/retry/circuit breaker, and PostgreSQL `JSONB` snapshot fallbacks.
+- **Memory Tuning:** Container memory limits configured in `docker-compose.prod.yml` (PostgreSQL `384m`, Redis `192m`, Backend `768m` with `-Xms256m -Xmx512m`, Nginx `128m`).
 
 The `docker-compose.prod.yml` overlay activates the `prod` Spring profile (`SPRINGDOC_ENABLED=false`, quiet security/SQL logs, `show-details: never` on health), drops host port publishing for `postgres`, `redis`, and `backend` (`ports: !reset []`), enforces `restart: unless-stopped`, and caps memory cleanly for a 2 GB RAM VM:
 
@@ -148,7 +166,7 @@ The `docker-compose.prod.yml` overlay activates the `prod` Spring profile (`SPRI
 
 ### Production `.env` Checklist & Launch
 1. Set a unique `POSTGRES_PASSWORD`, a cryptographically random 256-bit Base64 `JWT_SECRET`, and a personal `NASA_API_KEY`.
-2. Set `CORS_ALLOWED_ORIGINS=https://your-domain.example.com` (and optionally `SPRINGDOC_ENABLED=false`, already defaulted by `prod`).
+2. Set `CORS_ALLOWED_ORIGINS` to your production origin (for example, `https://devganesh.online`) and keep `SPRINGDOC_ENABLED=false` (already defaulted by `prod`).
 3. Deploy:
 
 ```bash
